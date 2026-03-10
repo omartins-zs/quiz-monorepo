@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Services;
+
+use App\Events\RankingAtualizado;
+use App\Models\Alternativa;
+use App\Models\Jogador;
+use App\Models\Resposta;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class RespostaService
+{
+    public function __construct(
+        protected PontuacaoService $pontuacaoService,
+        protected RankingService $rankingService,
+    ) {
+    }
+
+    public function responder(array $dados): array
+    {
+        return DB::transaction(function () use ($dados) {
+            $jogador = Jogador::query()->findOrFail($dados['jogador_id']);
+
+            if (Resposta::query()->where('jogador_id', $jogador->id)->where('pergunta_id', $dados['pergunta_id'])->exists()) {
+                throw ValidationException::withMessages([
+                    'pergunta_id' => 'Jogador ja respondeu esta pergunta.',
+                ]);
+            }
+
+            $alternativa = Alternativa::query()
+                ->where('pergunta_id', $dados['pergunta_id'])
+                ->findOrFail($dados['alternativa_id']);
+
+            $correta = $alternativa->correta;
+            $pontos = $this->pontuacaoService->calcular($correta);
+
+            Resposta::query()->create([
+                'jogador_id' => $jogador->id,
+                'pergunta_id' => $dados['pergunta_id'],
+                'alternativa_id' => $alternativa->id,
+                'correta' => $correta,
+            ]);
+
+            if ($pontos > 0) {
+                $jogador->increment('pontuacao', $pontos);
+            }
+
+            $ranking = $this->rankingService->obter();
+            broadcast(new RankingAtualizado($ranking));
+
+            return [
+                'correta' => $correta,
+                'pontos' => $pontos,
+                'ranking' => $ranking,
+            ];
+        });
+    }
+}

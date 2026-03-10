@@ -1,0 +1,80 @@
+import { Head, router } from '@inertiajs/react';
+import { RadioTower, Trophy } from 'lucide-react';
+import { FormEvent, useState } from 'react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { api } from '@/lib/api';
+
+export default function QuizEntry() {
+    const [nome, setNome] = useState('');
+    const [apelido, setApelido] = useState('');
+    const [erro, setErro] = useState('');
+    const [loading, setLoading] = useState(false);
+
+    async function handleSubmit(event: FormEvent) {
+        event.preventDefault();
+        setErro('');
+        setLoading(true);
+
+        try {
+            const response = await api.post('/jogadores', { nome, apelido });
+            window.localStorage.setItem('quiz-player', JSON.stringify(response.data));
+            router.visit('/perguntas');
+        } catch (error: any) {
+            setErro(error.response?.data?.message ?? 'Nao foi possivel entrar no quiz.');
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    return (
+        <>
+            <Head title="Entrada" />
+            <main className="min-h-screen bg-[radial-gradient(circle_at_top,#12314d_0%,#07111e_52%,#04070c_100%)] px-4 py-10">
+                <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+                    <Card className="border-white/10 bg-white/5 text-white backdrop-blur">
+                        <CardHeader>
+                            <div className="flex items-center gap-3 text-cyan-200">
+                                <RadioTower className="size-5" />
+                                <span className="text-xs uppercase tracking-[0.4em]">Quiz em tempo real</span>
+                            </div>
+                            <CardTitle className="text-4xl font-black sm:text-5xl">
+                                Entre no quiz e responda pelo celular
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <form onSubmit={handleSubmit} className="space-y-4">
+                                <Input value={nome} onChange={(event) => setNome(event.target.value)} placeholder="Seu nome" />
+                                <Input value={apelido} onChange={(event) => setApelido(event.target.value)} placeholder="Apelido no ranking" />
+                                {erro ? (
+                                    <Alert className="border-rose-400/40 bg-rose-500/10 text-rose-100">
+                                        <AlertDescription>{erro}</AlertDescription>
+                                    </Alert>
+                                ) : null}
+                                <Button type="submit" disabled={loading} className="w-full bg-emerald-300 text-slate-950 hover:bg-emerald-200">
+                                    {loading ? 'Entrando...' : 'Entrar no Quiz'}
+                                </Button>
+                            </form>
+                        </CardContent>
+                    </Card>
+
+                    <Card className="border-white/10 bg-white/5 text-white backdrop-blur">
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-3 text-2xl">
+                                <Trophy className="size-6 text-amber-300" />
+                                Ranking ao vivo
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-4 text-sm text-slate-200">
+                            <div className="rounded-2xl bg-black/20 p-4">1. Jogador entra</div>
+                            <div className="rounded-2xl bg-black/20 p-4">2. Responde perguntas</div>
+                            <div className="rounded-2xl bg-black/20 p-4">3. Pontuacao sobe via WebSocket</div>
+                        </CardContent>
+                    </Card>
+                </div>
+            </main>
+        </>
+    );
+}
