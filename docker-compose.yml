@@ -1,0 +1,99 @@
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    depends_on:
+      - quiz-api
+      - quiz-ranking-ws
+      - quiz-frontend
+    ports:
+      - "80:80"
+    volumes:
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./quiz-api:/var/www/quiz-api
+      - ./quiz-ranking-ws:/var/www/quiz-ranking-ws
+      - ./quiz-frontend:/var/www/quiz-frontend
+
+  quiz-api:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    working_dir: /var/www/quiz-api
+    volumes:
+      - ./quiz-api:/var/www/quiz-api
+    environment:
+      APP_ENV: local
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: quiz_eventos
+      DB_USERNAME: quiz_user
+      DB_PASSWORD: quiz_pass
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      RANKING_WS_URL: http://quiz-ranking-ws:8000/api
+      RANKING_WS_TOKEN: ranking-secret
+    depends_on:
+      - mysql
+      - redis
+
+  quiz-ranking-ws:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    working_dir: /var/www/quiz-ranking-ws
+    command: php artisan reverb:start --host=0.0.0.0 --port=8080
+    volumes:
+      - ./quiz-ranking-ws:/var/www/quiz-ranking-ws
+    environment:
+      APP_ENV: local
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: quiz_eventos
+      DB_USERNAME: quiz_user
+      DB_PASSWORD: quiz_pass
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REVERB_APP_ID: quiz-ranking
+      REVERB_APP_KEY: quiz-ranking-key
+      REVERB_APP_SECRET: quiz-ranking-secret
+      REVERB_HOST: 0.0.0.0
+      REVERB_PORT: 8080
+      REVERB_SCHEME: http
+      RANKING_WS_TOKEN: ranking-secret
+    depends_on:
+      - mysql
+      - redis
+
+  quiz-frontend:
+    image: node:22-alpine
+    working_dir: /var/www/quiz-frontend
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 5173"
+    volumes:
+      - ./quiz-frontend:/var/www/quiz-frontend
+    environment:
+      VITE_API_URL: http://localhost/api
+      VITE_REVERB_HOST: localhost
+      VITE_REVERB_PORT: 80
+      VITE_REVERB_SCHEME: http
+      VITE_REVERB_APP_KEY: quiz-ranking-key
+
+  mysql:
+    image: mysql:8.4
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: quiz_eventos
+      MYSQL_USER: quiz_user
+      MYSQL_PASSWORD: quiz_pass
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+volumes:
+  mysql_data:
