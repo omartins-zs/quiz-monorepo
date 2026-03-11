@@ -32,7 +32,13 @@ export default function QuizQuestion() {
             return;
         }
 
-        api.get('/perguntas').then((response) => setPerguntas(response.data));
+        api.get('/perguntas').then((response) => {
+            setPerguntas(response.data);
+
+            if (!Array.isArray(response.data) || response.data.length === 0) {
+                setErro('Nenhuma pergunta foi cadastrada ainda.');
+            }
+        });
     }, []);
 
     async function responder(alternativaId: number) {
@@ -106,7 +112,9 @@ export default function QuizQuestion() {
                         </Card>
                     ) : (
                         <Card className="border-white/10 bg-white/5 text-white backdrop-blur">
-                            <CardContent className="p-8">Carregando perguntas...</CardContent>
+                            <CardContent className="p-8">
+                                {erro || 'Carregando perguntas...'}
+                            </CardContent>
                         </Card>
                     )}
 

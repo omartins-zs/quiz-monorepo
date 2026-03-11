@@ -15,9 +15,29 @@ export default function QuizEntry() {
     const [erro, setErro] = useState('');
     const [loading, setLoading] = useState(false);
 
+    function formatarTelefone(valor: string) {
+        const digitos = valor.replace(/\D/g, '').slice(0, 11);
+
+        if (digitos.length <= 2) return digitos;
+        if (digitos.length <= 7) return `(${digitos.slice(0, 2)}) ${digitos.slice(2)}`;
+        if (digitos.length <= 10) return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 6)}-${digitos.slice(6)}`;
+        return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 7)}-${digitos.slice(7)}`;
+    }
+
+    const dadosValidos =
+        nome.trim().length >= 3 &&
+        /\S+@\S+\.\S+/.test(email.trim()) &&
+        telefone.replace(/\D/g, '').length >= 10;
+
     async function handleSubmit(event: FormEvent) {
         event.preventDefault();
         setErro('');
+
+        if (!dadosValidos) {
+            setErro('Preencha nome, e-mail e telefone corretamente para entrar no quiz.');
+            return;
+        }
+
         setLoading(true);
 
         try {
@@ -48,15 +68,27 @@ export default function QuizEntry() {
                         </CardHeader>
                         <CardContent>
                             <form onSubmit={handleSubmit} className="space-y-4">
-                                <Input value={nome} onChange={(event) => setNome(event.target.value)} placeholder="Seu nome" />
+                                <Input value={nome} onChange={(event) => setNome(event.target.value)} placeholder="Seu nome completo" />
                                 <Input value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Seu e-mail" type="email" />
-                                <Input value={telefone} onChange={(event) => setTelefone(event.target.value)} placeholder="Seu telefone" inputMode="tel" />
+                                <Input
+                                    value={telefone}
+                                    onChange={(event) => setTelefone(formatarTelefone(event.target.value))}
+                                    placeholder="Seu telefone"
+                                    inputMode="tel"
+                                />
+                                <p className="text-xs text-slate-400">
+                                    Para responder, voce precisa informar nome, e-mail e telefone validos.
+                                </p>
                                 {erro ? (
                                     <Alert className="border-rose-400/40 bg-rose-500/10 text-rose-100">
                                         <AlertDescription>{erro}</AlertDescription>
                                     </Alert>
                                 ) : null}
-                                <Button type="submit" disabled={loading} className="w-full bg-emerald-300 text-slate-950 hover:bg-emerald-200">
+                                <Button
+                                    type="submit"
+                                    disabled={loading || !dadosValidos}
+                                    className="w-full bg-emerald-300 text-slate-950 hover:bg-emerald-200"
+                                >
                                     {loading ? 'Entrando...' : 'Entrar no Quiz'}
                                 </Button>
                             </form>

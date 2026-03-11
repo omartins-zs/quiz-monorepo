@@ -14,9 +14,10 @@ type RankingItem = {
 
 export default function QuizRanking() {
     const [ranking, setRanking] = useState<RankingItem[]>([]);
+    const [carregando, setCarregando] = useState(true);
 
     useEffect(() => {
-        api.get('/ranking').then((response) => setRanking(response.data));
+        api.get('/ranking').then((response) => setRanking(response.data)).finally(() => setCarregando(false));
 
         const echo = createEcho();
         echo.channel('quiz-ranking').listen('RankingAtualizado', (event: { ranking: RankingItem[] }) => {
@@ -61,19 +62,36 @@ export default function QuizRanking() {
                         ))}
                     </div>
 
-                    <div className="space-y-4">
-                        {ranking.map((jogador, index) => (
-                            <Card key={jogador.id} className="border-white/10 bg-white/5 text-white backdrop-blur transition-all duration-500">
-                                <CardContent className="flex items-center justify-between p-5">
-                                    <div className="flex items-center gap-4">
-                                        <span className="text-xl font-bold text-amber-200">{index + 1}</span>
-                                        <span className="text-lg">{jogador.nome}</span>
-                                    </div>
-                                    <strong className="text-amber-100">{jogador.pontos} pts</strong>
-                                </CardContent>
-                            </Card>
-                        ))}
-                    </div>
+                    {carregando ? (
+                        <Card className="border-white/10 bg-white/5 text-white backdrop-blur">
+                            <CardContent className="p-8 text-center text-slate-300">
+                                Carregando ranking...
+                            </CardContent>
+                        </Card>
+                    ) : ranking.length === 0 ? (
+                        <Card className="border-white/10 bg-white/5 text-white backdrop-blur">
+                            <CardContent className="space-y-3 p-8 text-center">
+                                <div className="text-2xl font-bold">Nenhum jogador pontuou ainda</div>
+                                <p className="text-slate-300">
+                                    Entre no quiz, responda uma pergunta e volte aqui para ver o ranking ao vivo.
+                                </p>
+                            </CardContent>
+                        </Card>
+                    ) : (
+                        <div className="space-y-4">
+                            {ranking.map((jogador, index) => (
+                                <Card key={jogador.id} className="border-white/10 bg-white/5 text-white backdrop-blur transition-all duration-500">
+                                    <CardContent className="flex items-center justify-between p-5">
+                                        <div className="flex items-center gap-4">
+                                            <span className="text-xl font-bold text-amber-200">{index + 1}</span>
+                                            <span className="text-lg">{jogador.nome}</span>
+                                        </div>
+                                        <strong className="text-amber-100">{jogador.pontos} pts</strong>
+                                    </CardContent>
+                                </Card>
+                            ))}
+                        </div>
+                    )}
                 </div>
             </main>
         </>
