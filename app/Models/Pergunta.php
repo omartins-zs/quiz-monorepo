@@ -17,4 +17,9 @@ class Pergunta extends Model
     {
         return $this->hasMany(Alternativa::class, 'pergunta_id');
     }
+
+    public function respostas(): HasMany
+    {
+        return $this->hasMany(Resposta::class, 'pergunta_id');
+    }
 }

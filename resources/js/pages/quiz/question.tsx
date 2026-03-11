@@ -55,17 +55,36 @@ export default function QuizQuestion() {
             return;
         }
 
-        carregarPerguntas();
+        carregarPerguntas(JSON.parse(jogadorSalvo).id);
     }, []);
 
-    async function carregarPerguntas() {
+    function finalizarQuiz(jogadorAtual?: JogadorLocal | null) {
+        const dadosJogador = jogadorAtual ?? jogador;
+        const pontosFinais = dadosJogador?.pontuacao ?? 0;
+        const tentativasRestantes = dadosJogador?.tentativas_restantes ?? 0;
+
+        setResumoFinal(`Voce concluiu o quiz com ${pontosFinais} pontos. Restam ${tentativasRestantes} tentativa(s) para este e-mail.`);
+        setFinalizado(true);
+        setAlternativaSelecionada(null);
+        setPerguntas([]);
+        setIndice(0);
+    }
+
+    async function carregarPerguntas(jogadorId = jogador?.id) {
+        if (!jogadorId) {
+            return;
+        }
+
         try {
             setErro('');
-            const response = await api.get('/perguntas');
+            const response = await api.get('/perguntas', {
+                params: { jogador_id: jogadorId },
+            });
             setPerguntas(response.data);
+            setIndice(0);
 
             if (!Array.isArray(response.data) || response.data.length === 0) {
-                setErro('Nenhuma pergunta foi cadastrada ainda.');
+                finalizarQuiz();
             }
         } catch {
             setErro('Nao foi possivel carregar as perguntas agora.');
@@ -104,18 +123,19 @@ export default function QuizQuestion() {
                     setFeedback('');
                     setAlternativaSelecionada(null);
                 } else {
-                    const pontosFinais = response.data.jogador?.pontuacao ?? jogador.pontuacao ?? 0;
-                    const tentativasRestantes = response.data.jogador?.tentativas_restantes ?? 0;
-
-                    setResumoFinal(`Voce concluiu o quiz com ${pontosFinais} pontos. Restam ${tentativasRestantes} tentativa(s) para este e-mail.`);
-                    setFinalizado(true);
-                    setAlternativaSelecionada(null);
+                    finalizarQuiz(response.data.jogador ?? jogador);
                 }
             }, 900);
         } catch (error: any) {
             const mensagem = getHttpErrorMessage(error, 'Nao foi possivel responder agora.');
 
             setErro(mensagem);
+
+            if (mensagem.includes('ja respondeu esta pergunta')) {
+                setFeedback('Essa pergunta ja tinha sido respondida. Carregando a proxima...');
+                await carregarPerguntas(jogador.id);
+                return;
+            }
 
             if (mensagem.includes('Entre novamente no quiz')) {
                 window.localStorage.removeItem('quiz-player');
@@ -147,7 +167,7 @@ export default function QuizQuestion() {
             setFinalizado(false);
             setAlternativaSelecionada(null);
 
-            await carregarPerguntas();
+            await carregarPerguntas(response.data.id);
         } catch (error: any) {
             setErro(getHttpErrorMessage(error, 'Nao foi possivel iniciar uma nova tentativa.'));
         }
