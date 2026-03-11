@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { api } from '@/lib/api';
+import { getHttpErrorMessage } from '@/lib/http-error';
 
 export default function QuizEntry() {
     const [nome, setNome] = useState('');
@@ -23,7 +24,7 @@ export default function QuizEntry() {
             window.localStorage.setItem('quiz-player', JSON.stringify(response.data));
             router.visit('/perguntas');
         } catch (error: any) {
-            setErro(error.response?.data?.message ?? 'Nao foi possivel entrar no quiz.');
+            setErro(getHttpErrorMessage(error, 'Nao foi possivel entrar no quiz agora.'));
         } finally {
             setLoading(false);
         }

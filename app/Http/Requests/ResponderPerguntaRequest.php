@@ -19,4 +19,16 @@ class ResponderPerguntaRequest extends FormRequest
             'alternativa_id' => ['required', 'integer', 'exists:alternativas,id'],
         ];
     }
+
+    public function messages(): array
+    {
+        return [
+            'jogador_id.required' => 'Nao encontramos seu cadastro. Entre novamente no quiz.',
+            'jogador_id.exists' => 'Seu cadastro nao foi encontrado. Entre novamente no quiz.',
+            'pergunta_id.required' => 'A pergunta informada e obrigatoria.',
+            'pergunta_id.exists' => 'A pergunta selecionada nao foi encontrada.',
+            'alternativa_id.required' => 'Escolha uma alternativa para responder.',
+            'alternativa_id.exists' => 'A alternativa selecionada nao foi encontrada.',
+        ];
+    }
 }

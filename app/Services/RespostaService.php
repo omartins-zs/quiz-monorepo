@@ -20,11 +20,17 @@ class RespostaService
     public function responder(array $dados): array
     {
         return DB::transaction(function () use ($dados) {
-            $jogador = Jogador::query()->findOrFail($dados['jogador_id']);
+            $jogador = Jogador::query()->find($dados['jogador_id']);
+
+            if (! $jogador) {
+                throw ValidationException::withMessages([
+                    'jogador_id' => 'Seu cadastro nao foi encontrado. Entre novamente no quiz.',
+                ]);
+            }
 
             if (Resposta::query()->where('jogador_id', $jogador->id)->where('pergunta_id', $dados['pergunta_id'])->exists()) {
                 throw ValidationException::withMessages([
-                    'pergunta_id' => 'Jogador ja respondeu esta pergunta.',
+                    'pergunta_id' => 'Voce ja respondeu esta pergunta.',
                 ]);
             }
 
@@ -52,6 +58,9 @@ class RespostaService
             return [
                 'correta' => $correta,
                 'pontos' => $pontos,
+                'mensagem' => $correta
+                    ? "Resposta correta! +{$pontos} pontos."
+                    : 'Resposta registrada. Voce nao pontuou nesta rodada.',
                 'ranking' => $ranking,
             ];
         });
