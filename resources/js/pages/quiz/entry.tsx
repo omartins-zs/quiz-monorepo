@@ -10,7 +10,8 @@ import { getHttpErrorMessage } from '@/lib/http-error';
 
 export default function QuizEntry() {
     const [nome, setNome] = useState('');
-    const [apelido, setApelido] = useState('');
+    const [email, setEmail] = useState('');
+    const [telefone, setTelefone] = useState('');
     const [erro, setErro] = useState('');
     const [loading, setLoading] = useState(false);
 
@@ -20,7 +21,7 @@ export default function QuizEntry() {
         setLoading(true);
 
         try {
-            const response = await api.post('/jogadores', { nome, apelido });
+            const response = await api.post('/jogadores', { nome, email, telefone });
             window.localStorage.setItem('quiz-player', JSON.stringify(response.data));
             router.visit('/perguntas');
         } catch (error: any) {
@@ -48,7 +49,8 @@ export default function QuizEntry() {
                         <CardContent>
                             <form onSubmit={handleSubmit} className="space-y-4">
                                 <Input value={nome} onChange={(event) => setNome(event.target.value)} placeholder="Seu nome" />
-                                <Input value={apelido} onChange={(event) => setApelido(event.target.value)} placeholder="Apelido no ranking" />
+                                <Input value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Seu e-mail" type="email" />
+                                <Input value={telefone} onChange={(event) => setTelefone(event.target.value)} placeholder="Seu telefone" inputMode="tel" />
                                 {erro ? (
                                     <Alert className="border-rose-400/40 bg-rose-500/10 text-rose-100">
                                         <AlertDescription>{erro}</AlertDescription>

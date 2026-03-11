@@ -11,10 +11,10 @@ class RankingService
         return Jogador::query()
             ->orderByDesc('pontuacao')
             ->orderBy('created_at')
-            ->get(['id', 'nome', 'apelido', 'pontuacao'])
+            ->get(['id', 'nome', 'pontuacao'])
             ->map(fn (Jogador $jogador) => [
                 'id' => $jogador->id,
-                'nome' => $jogador->apelido ?: $jogador->nome,
+                'nome' => $jogador->nome,
                 'pontos' => $jogador->pontuacao,
             ])
             ->all();

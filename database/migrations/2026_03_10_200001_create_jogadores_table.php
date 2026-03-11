@@ -10,7 +10,8 @@ return new class extends Migration {
         Schema::create('jogadores', function (Blueprint $table) {
             $table->id();
             $table->string('nome');
-            $table->string('apelido')->nullable();
+            $table->string('email', 150)->unique();
+            $table->string('telefone', 20);
             $table->unsignedInteger('pontuacao')->default(0);
             $table->timestamps();
         });

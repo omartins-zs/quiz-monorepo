@@ -11,7 +11,8 @@ class Jogador extends Model
 
     protected $fillable = [
         'nome',
-        'apelido',
+        'email',
+        'telefone',
         'pontuacao',
     ];
 
