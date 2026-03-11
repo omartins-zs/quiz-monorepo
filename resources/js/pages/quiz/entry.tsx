@@ -1,6 +1,6 @@
 import { Head, router } from '@inertiajs/react';
 import { RadioTower, Trophy } from 'lucide-react';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,6 +14,23 @@ export default function QuizEntry() {
     const [telefone, setTelefone] = useState('');
     const [erro, setErro] = useState('');
     const [loading, setLoading] = useState(false);
+
+    useEffect(() => {
+        const dados = window.localStorage.getItem('quiz-player-form');
+
+        if (!dados) {
+            return;
+        }
+
+        try {
+            const jogador = JSON.parse(dados);
+            setNome(jogador.nome ?? '');
+            setEmail(jogador.email ?? '');
+            setTelefone(jogador.telefone ?? '');
+        } catch {
+            window.localStorage.removeItem('quiz-player-form');
+        }
+    }, []);
 
     function formatarTelefone(valor: string) {
         const digitos = valor.replace(/\D/g, '').slice(0, 11);
@@ -43,6 +60,7 @@ export default function QuizEntry() {
         try {
             const response = await api.post('/jogadores', { nome, email, telefone });
             window.localStorage.setItem('quiz-player', JSON.stringify(response.data));
+            window.localStorage.setItem('quiz-player-form', JSON.stringify({ nome, email, telefone }));
             router.visit('/perguntas');
         } catch (error: any) {
             setErro(getHttpErrorMessage(error, 'Nao foi possivel entrar no quiz agora.'));

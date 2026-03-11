@@ -14,6 +14,7 @@ class Jogador extends Model
         'email',
         'telefone',
         'pontuacao',
+        'tentativas',
     ];
 
     public function respostas(): HasMany

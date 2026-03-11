@@ -9,8 +9,13 @@ class PerguntaController extends Controller
 {
     public function index()
     {
-        return response()->json(
-            Pergunta::query()->with('alternativas')->get()
-        );
+        $perguntas = Pergunta::query()
+            ->inRandomOrder()
+            ->with(['alternativas' => fn ($query) => $query
+                ->select(['id', 'pergunta_id', 'texto'])
+                ->inRandomOrder()])
+            ->get(['id', 'pergunta']);
+
+        return response()->json($perguntas);
     }
 }

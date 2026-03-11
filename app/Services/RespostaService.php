@@ -53,6 +53,8 @@ class RespostaService
                 $jogador->increment('pontuacao', $pontos);
             }
 
+            $jogador->refresh();
+
             $ranking = $this->rankingService->obter();
             $mensagem = $correta
                 ? "Resposta correta! +{$pontos} pontos."
@@ -73,6 +75,16 @@ class RespostaService
                 'pontos' => $pontos,
                 'mensagem' => $mensagem,
                 'ranking' => $ranking,
+                'jogador' => [
+                    'id' => $jogador->id,
+                    'nome' => $jogador->nome,
+                    'email' => $jogador->email,
+                    'telefone' => $jogador->telefone,
+                    'pontuacao' => $jogador->pontuacao,
+                    'tentativas' => $jogador->tentativas,
+                    'tentativas_restantes' => max(0, 3 - $jogador->tentativas),
+                    'pode_tentar_novamente' => $jogador->tentativas < 3,
+                ],
             ];
         });
     }

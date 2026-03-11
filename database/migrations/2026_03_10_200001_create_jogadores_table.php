@@ -13,6 +13,7 @@ return new class extends Migration {
             $table->string('email', 150)->unique();
             $table->string('telefone', 20);
             $table->unsignedInteger('pontuacao')->default(0);
+            $table->unsignedTinyInteger('tentativas')->default(1);
             $table->timestamps();
         });
     }

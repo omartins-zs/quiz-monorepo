@@ -17,35 +17,65 @@ type Pergunta = {
     alternativas: Alternativa[];
 };
 
+type JogadorLocal = {
+    id: number;
+    nome: string;
+    email: string;
+    telefone: string;
+    pontuacao: number;
+    tentativas: number;
+    tentativas_restantes: number;
+    pode_tentar_novamente: boolean;
+};
+
 export default function QuizQuestion() {
     const [perguntas, setPerguntas] = useState<Pergunta[]>([]);
     const [indice, setIndice] = useState(0);
     const [feedback, setFeedback] = useState('');
     const [erro, setErro] = useState('');
     const [enviando, setEnviando] = useState(false);
+    const [finalizado, setFinalizado] = useState(false);
+    const [resumoFinal, setResumoFinal] = useState('');
+    const [jogador, setJogador] = useState<JogadorLocal | null>(null);
+    const [alternativaSelecionada, setAlternativaSelecionada] = useState<number | null>(null);
 
     useEffect(() => {
-        const jogador = window.localStorage.getItem('quiz-player');
+        const jogadorSalvo = window.localStorage.getItem('quiz-player');
 
-        if (!jogador) {
+        if (!jogadorSalvo) {
             router.visit('/');
             return;
         }
 
-        api.get('/perguntas').then((response) => {
+        try {
+            setJogador(JSON.parse(jogadorSalvo));
+        } catch {
+            window.localStorage.removeItem('quiz-player');
+            router.visit('/');
+            return;
+        }
+
+        carregarPerguntas();
+    }, []);
+
+    async function carregarPerguntas() {
+        try {
+            setErro('');
+            const response = await api.get('/perguntas');
             setPerguntas(response.data);
 
             if (!Array.isArray(response.data) || response.data.length === 0) {
                 setErro('Nenhuma pergunta foi cadastrada ainda.');
             }
-        });
-    }, []);
+        } catch {
+            setErro('Nao foi possivel carregar as perguntas agora.');
+        }
+    }
 
     async function responder(alternativaId: number) {
         const pergunta = perguntas[indice];
-        const jogador = JSON.parse(window.localStorage.getItem('quiz-player') || '{}');
 
-        if (!pergunta || !jogador.id) {
+        if (!pergunta || !jogador?.id) {
             setErro('Nao encontramos seu cadastro. Entre novamente no quiz.');
             window.localStorage.removeItem('quiz-player');
             window.setTimeout(() => router.visit('/'), 1200);
@@ -55,6 +85,7 @@ export default function QuizQuestion() {
         try {
             setErro('');
             setEnviando(true);
+            setAlternativaSelecionada(alternativaId);
             const response = await api.post('/responder', {
                 jogador_id: jogador.id,
                 pergunta_id: pergunta.id,
@@ -62,13 +93,23 @@ export default function QuizQuestion() {
             });
 
             setFeedback(response.data.mensagem ?? 'Resposta registrada.');
+            if (response.data.jogador) {
+                setJogador(response.data.jogador);
+                window.localStorage.setItem('quiz-player', JSON.stringify(response.data.jogador));
+            }
 
             window.setTimeout(() => {
                 if (indice + 1 < perguntas.length) {
                     setIndice((value) => value + 1);
                     setFeedback('');
+                    setAlternativaSelecionada(null);
                 } else {
-                    router.visit('/ranking');
+                    const pontosFinais = response.data.jogador?.pontuacao ?? jogador.pontuacao ?? 0;
+                    const tentativasRestantes = response.data.jogador?.tentativas_restantes ?? 0;
+
+                    setResumoFinal(`Voce concluiu o quiz com ${pontosFinais} pontos. Restam ${tentativasRestantes} tentativa(s) para este e-mail.`);
+                    setFinalizado(true);
+                    setAlternativaSelecionada(null);
                 }
             }, 900);
         } catch (error: any) {
@@ -87,15 +128,76 @@ export default function QuizQuestion() {
 
     const pergunta = perguntas[indice];
 
+    async function tentarNovamente() {
+        const dados = JSON.parse(window.localStorage.getItem('quiz-player-form') || '{}');
+
+        if (!dados.email || !dados.nome || !dados.telefone) {
+            router.visit('/');
+            return;
+        }
+
+        try {
+            const response = await api.post('/jogadores', dados);
+            window.localStorage.setItem('quiz-player', JSON.stringify(response.data));
+            setJogador(response.data);
+            setIndice(0);
+            setFeedback('');
+            setErro('');
+            setResumoFinal('');
+            setFinalizado(false);
+            setAlternativaSelecionada(null);
+
+            await carregarPerguntas();
+        } catch (error: any) {
+            setErro(getHttpErrorMessage(error, 'Nao foi possivel iniciar uma nova tentativa.'));
+        }
+    }
+
+    const podeTentarNovamente = jogador?.pode_tentar_novamente ?? false;
+    const tentativasUsadas = jogador?.tentativas ?? 0;
+
     return (
         <>
             <Head title="Perguntas" />
             <main className="min-h-screen bg-slate-950 px-4 py-10">
                 <div className="mx-auto max-w-4xl">
-                    {pergunta ? (
+                    {finalizado ? (
+                        <Card className="border-white/10 bg-white/5 text-white backdrop-blur">
+                            <CardHeader>
+                                <CardTitle className="text-4xl font-black">Quiz finalizado</CardTitle>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                <p className="text-slate-300">{resumoFinal || 'Sua tentativa foi concluida.'}</p>
+                                <p className="text-sm text-slate-400">
+                                    Tentativa {tentativasUsadas} de 3 para o e-mail {jogador?.email ?? 'informado'}.
+                                </p>
+                                <div className="grid gap-3 sm:grid-cols-2">
+                                    <Button
+                                        onClick={tentarNovamente}
+                                        disabled={!podeTentarNovamente}
+                                        className="bg-emerald-300 text-slate-950 hover:bg-emerald-200 disabled:bg-slate-700 disabled:text-slate-300"
+                                    >
+                                        {podeTentarNovamente ? 'Tentar novamente' : 'Limite de tentativas atingido'}
+                                    </Button>
+                                    <Button
+                                        onClick={() => router.visit('/ranking')}
+                                        className="bg-white text-slate-950 hover:bg-slate-100"
+                                    >
+                                        Ver ranking
+                                    </Button>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    ) : pergunta ? (
                         <Card className="border-white/10 bg-white/5 text-white backdrop-blur">
                             <CardHeader>
                                 <CardTitle className="text-4xl font-black">{pergunta.pergunta}</CardTitle>
+                                <p className="text-sm text-slate-400">
+                                    Pergunta {indice + 1} de {perguntas.length}
+                                </p>
+                                <p className="text-sm text-slate-400">
+                                    Tentativa {tentativasUsadas} de 3
+                                </p>
                             </CardHeader>
                             <CardContent className="grid gap-4">
                                 {pergunta.alternativas.map((alternativa) => (
@@ -103,7 +205,11 @@ export default function QuizQuestion() {
                                         key={alternativa.id}
                                         disabled={enviando}
                                         onClick={() => responder(alternativa.id)}
-                                        className="h-auto justify-start rounded-2xl bg-white px-5 py-4 text-left text-slate-950 hover:bg-slate-100"
+                                        className={`h-auto justify-start rounded-2xl px-5 py-4 text-left ${
+                                            alternativaSelecionada === alternativa.id
+                                                ? 'bg-emerald-300 text-slate-950'
+                                                : 'bg-white text-slate-950 hover:bg-slate-100'
+                                        }`}
                                     >
                                         {alternativa.texto}
                                     </Button>

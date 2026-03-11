@@ -15,7 +15,7 @@ class CriarJogadorRequest extends FormRequest
     {
         return [
             'nome' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'email', 'max:150', 'unique:jogadores,email'],
+            'email' => ['required', 'email', 'max:150'],
             'telefone' => ['required', 'string', 'min:14', 'max:20'],
         ];
     }
@@ -28,7 +28,6 @@ class CriarJogadorRequest extends FormRequest
             'email.required' => 'Informe seu e-mail para entrar no quiz.',
             'email.email' => 'Informe um e-mail valido.',
             'email.max' => 'O e-mail deve ter no maximo 150 caracteres.',
-            'email.unique' => 'Este e-mail ja foi usado neste quiz.',
             'telefone.required' => 'Informe seu telefone para entrar no quiz.',
             'telefone.min' => 'Informe um telefone valido com DDD.',
             'telefone.max' => 'O telefone deve ter no maximo 20 caracteres.',
