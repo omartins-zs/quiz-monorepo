@@ -1,11 +1,13 @@
 <?php
 
+use App\Http\Controllers\Api\AdminPerguntaController;
 use App\Http\Controllers\Api\JogadorController;
 use App\Http\Controllers\Api\PerguntaController;
 use App\Http\Controllers\Api\RankingController;
 use App\Http\Controllers\Api\RespostaController;
 use Illuminate\Support\Facades\Route;
 
+Route::post('/admin/perguntas', [AdminPerguntaController::class, 'store']);
 Route::get('/perguntas', [PerguntaController::class, 'index']);
 Route::get('/ranking', [RankingController::class, 'index']);
 Route::post('/jogadores', [JogadorController::class, 'store']);

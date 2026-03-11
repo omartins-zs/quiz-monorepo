@@ -1,0 +1,32 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\CriarPerguntaRequest;
+use App\Services\PerguntaAdminService;
+
+class AdminPerguntaController extends Controller
+{
+    public function __construct(protected PerguntaAdminService $perguntaAdminService)
+    {
+    }
+
+    public function store(CriarPerguntaRequest $request)
+    {
+        $pergunta = $this->perguntaAdminService->criar($request->validated());
+
+        return response()->json([
+            'mensagem' => 'Pergunta cadastrada com sucesso.',
+            'pergunta' => [
+                'id' => $pergunta->id,
+                'pergunta' => $pergunta->pergunta,
+                'alternativas' => $pergunta->alternativas->map(fn ($alternativa) => [
+                    'id' => $alternativa->id,
+                    'texto' => $alternativa->texto,
+                    'correta' => $alternativa->correta,
+                ])->all(),
+            ],
+        ], 201);
+    }
+}
