@@ -1,5 +1,5 @@
 import { Head, router } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -26,6 +26,8 @@ type JogadorLocal = {
     tentativas: number;
     tentativas_restantes: number;
     pode_tentar_novamente: boolean;
+    status: string;
+    tempo_total_segundos: number;
 };
 
 export default function QuizQuestion() {
@@ -38,32 +40,101 @@ export default function QuizQuestion() {
     const [resumoFinal, setResumoFinal] = useState('');
     const [jogador, setJogador] = useState<JogadorLocal | null>(null);
     const [alternativaSelecionada, setAlternativaSelecionada] = useState<number | null>(null);
+    const [tempoPerguntaSegundos, setTempoPerguntaSegundos] = useState(0);
+    const perguntaIniciadaEm = useRef<number>(Date.now());
+    const encerrandoTentativa = useRef(false);
 
     useEffect(() => {
         const jogadorSalvo = window.localStorage.getItem('quiz-player');
+        const tentativaAtiva = window.localStorage.getItem('quiz-attempt-active');
 
-        if (!jogadorSalvo) {
+        if (!jogadorSalvo || tentativaAtiva !== 'true') {
             router.visit('/');
             return;
         }
 
         try {
-            setJogador(JSON.parse(jogadorSalvo));
+            const jogadorAtual = JSON.parse(jogadorSalvo) as JogadorLocal;
+
+            if (jogadorAtual.status !== 'em_andamento') {
+                window.localStorage.removeItem('quiz-attempt-active');
+                router.visit('/');
+                return;
+            }
+
+            setJogador(jogadorAtual);
+            carregarPerguntas(jogadorAtual.id);
         } catch {
             window.localStorage.removeItem('quiz-player');
+            window.localStorage.removeItem('quiz-attempt-active');
             router.visit('/');
             return;
         }
-
-        carregarPerguntas(JSON.parse(jogadorSalvo).id);
     }, []);
+
+    useEffect(() => {
+        if (!perguntas[indice] || finalizado) {
+            return;
+        }
+
+        perguntaIniciadaEm.current = Date.now();
+        setTempoPerguntaSegundos(0);
+
+        const interval = window.setInterval(() => {
+            setTempoPerguntaSegundos(Math.floor((Date.now() - perguntaIniciadaEm.current) / 1000));
+        }, 1000);
+
+        return () => window.clearInterval(interval);
+    }, [indice, perguntas, finalizado]);
+
+    useEffect(() => {
+        if (finalizado) {
+            return;
+        }
+
+        window.history.pushState(null, '', window.location.href);
+
+        const onPopState = async () => {
+            if (encerrandoTentativa.current) {
+                return;
+            }
+
+            const confirmar = window.confirm(
+                'Se voce sair agora, sua tentativa sera encerrada. Deseja realmente desistir do quiz?',
+            );
+
+            if (!confirmar) {
+                window.history.pushState(null, '', window.location.href);
+                return;
+            }
+
+            await encerrarTentativa();
+            router.visit('/');
+        };
+
+        window.addEventListener('popstate', onPopState);
+
+        return () => window.removeEventListener('popstate', onPopState);
+    }, [finalizado, jogador]);
+
+    function formatarTempo(totalSegundos: number) {
+        const minutos = String(Math.floor(totalSegundos / 60)).padStart(2, '0');
+        const segundos = String(totalSegundos % 60).padStart(2, '0');
+
+        return `${minutos}:${segundos}`;
+    }
 
     function finalizarQuiz(jogadorAtual?: JogadorLocal | null) {
         const dadosJogador = jogadorAtual ?? jogador;
         const pontosFinais = dadosJogador?.pontuacao ?? 0;
         const tentativasRestantes = dadosJogador?.tentativas_restantes ?? 0;
+        const tempoTotal = dadosJogador?.tempo_total_segundos ?? 0;
+        const mensagemTentativas = tentativasRestantes > 0
+            ? `Voce ainda pode jogar mais ${tentativasRestantes} vez(es) com este e-mail.`
+            : 'Voce ja utilizou o limite maximo de 3 tentativas para este e-mail.';
 
-        setResumoFinal(`Voce concluiu o quiz com ${pontosFinais} pontos. Restam ${tentativasRestantes} tentativa(s) para este e-mail.`);
+        window.localStorage.setItem('quiz-attempt-active', 'false');
+        setResumoFinal(`Voce concluiu o quiz com ${pontosFinais} pontos em ${formatarTempo(tempoTotal)}. ${mensagemTentativas}`);
         setFinalizado(true);
         setAlternativaSelecionada(null);
         setPerguntas([]);
@@ -91,6 +162,24 @@ export default function QuizQuestion() {
         }
     }
 
+    async function encerrarTentativa() {
+        if (!jogador?.id || encerrandoTentativa.current) {
+            return;
+        }
+
+        encerrandoTentativa.current = true;
+
+        try {
+            await api.post('/desistir', { jogador_id: jogador.id });
+        } catch {
+            // Mesmo com falha na API, a interface volta para a tela inicial para evitar manter a tentativa aberta no navegador.
+        } finally {
+            window.localStorage.removeItem('quiz-player');
+            window.localStorage.setItem('quiz-attempt-active', 'false');
+            encerrandoTentativa.current = false;
+        }
+    }
+
     async function responder(alternativaId: number) {
         const pergunta = perguntas[indice];
 
@@ -109,6 +198,7 @@ export default function QuizQuestion() {
                 jogador_id: jogador.id,
                 pergunta_id: pergunta.id,
                 alternativa_id: alternativaId,
+                tempo_resposta_segundos: Math.max(1, Math.floor((Date.now() - perguntaIniciadaEm.current) / 1000)),
             });
 
             setFeedback(response.data.mensagem ?? 'Resposta registrada.');
@@ -118,7 +208,7 @@ export default function QuizQuestion() {
             }
 
             window.setTimeout(() => {
-                if (indice + 1 < perguntas.length) {
+                if (!response.data.finalizado && indice + 1 < perguntas.length) {
                     setIndice((value) => value + 1);
                     setFeedback('');
                     setAlternativaSelecionada(null);
@@ -137,8 +227,9 @@ export default function QuizQuestion() {
                 return;
             }
 
-            if (mensagem.includes('Entre novamente no quiz')) {
+            if (mensagem.includes('Entre novamente no quiz') || mensagem.includes('nao esta mais ativa')) {
                 window.localStorage.removeItem('quiz-player');
+                window.localStorage.setItem('quiz-attempt-active', 'false');
                 window.setTimeout(() => router.visit('/'), 1200);
             }
         } finally {
@@ -159,6 +250,7 @@ export default function QuizQuestion() {
         try {
             const response = await api.post('/jogadores', dados);
             window.localStorage.setItem('quiz-player', JSON.stringify(response.data));
+            window.localStorage.setItem('quiz-attempt-active', 'true');
             setJogador(response.data);
             setIndice(0);
             setFeedback('');
@@ -212,12 +304,13 @@ export default function QuizQuestion() {
                         <Card className="border-white/10 bg-white/5 text-white backdrop-blur">
                             <CardHeader>
                                 <CardTitle className="text-4xl font-black">{pergunta.pergunta}</CardTitle>
-                                <p className="text-sm text-slate-400">
-                                    Pergunta {indice + 1} de {perguntas.length}
-                                </p>
-                                <p className="text-sm text-slate-400">
-                                    Tentativa {tentativasUsadas} de 3
-                                </p>
+                                <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-slate-400">
+                                    <p>Pergunta {indice + 1} de {perguntas.length}</p>
+                                    <p>Tentativa {tentativasUsadas} de 3</p>
+                                    <p className="rounded-full bg-white/10 px-3 py-1 text-white">
+                                        Tempo: {formatarTempo(tempoPerguntaSegundos)}
+                                    </p>
+                                </div>
                             </CardHeader>
                             <CardContent className="grid gap-4">
                                 {pergunta.alternativas.map((alternativa) => (

@@ -61,6 +61,7 @@ export default function QuizEntry() {
             const response = await api.post('/jogadores', { nome, email, telefone });
             window.localStorage.setItem('quiz-player', JSON.stringify(response.data));
             window.localStorage.setItem('quiz-player-form', JSON.stringify({ nome, email, telefone }));
+            window.localStorage.setItem('quiz-attempt-active', 'true');
             router.visit('/perguntas');
         } catch (error: any) {
             setErro(getHttpErrorMessage(error, 'Nao foi possivel entrar no quiz agora.'));

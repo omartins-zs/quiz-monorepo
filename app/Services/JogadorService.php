@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Jogador;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -18,8 +19,11 @@ class JogadorService
                     'nome' => $dados['nome'],
                     'email' => $dados['email'],
                     'telefone' => $dados['telefone'],
+                    'status' => 'em_andamento',
                     'pontuacao' => 0,
                     'tentativas' => 1,
+                    'tempo_total_segundos' => 0,
+                    'tentativa_iniciada_em' => now(),
                 ]);
             }
 
@@ -34,8 +38,36 @@ class JogadorService
             $jogador->update([
                 'nome' => $dados['nome'],
                 'telefone' => $dados['telefone'],
+                'status' => 'em_andamento',
                 'pontuacao' => 0,
                 'tentativas' => $jogador->tentativas + 1,
+                'tempo_total_segundos' => 0,
+                'tentativa_iniciada_em' => now(),
+                'tentativa_finalizada_em' => null,
+                'desistiu_em' => null,
+            ]);
+
+            return $jogador->refresh();
+        });
+    }
+
+    public function desistir(int $jogadorId): ?Jogador
+    {
+        return DB::transaction(function () use ($jogadorId) {
+            $jogador = Jogador::query()->find($jogadorId);
+
+            if (! $jogador || $jogador->status !== 'em_andamento') {
+                return $jogador;
+            }
+
+            $inicio = $jogador->tentativa_iniciada_em ?? Carbon::now();
+
+            $jogador->update([
+                'status' => 'desistiu',
+                'pontuacao' => 0,
+                'tempo_total_segundos' => max(0, Carbon::now()->diffInSeconds($inicio)),
+                'desistiu_em' => now(),
+                'tentativa_finalizada_em' => now(),
             ]);
 
             return $jogador->refresh();

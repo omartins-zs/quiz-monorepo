@@ -9,4 +9,5 @@ use Illuminate\Support\Facades\Route;
 Route::get('/perguntas', [PerguntaController::class, 'index']);
 Route::get('/ranking', [RankingController::class, 'index']);
 Route::post('/jogadores', [JogadorController::class, 'store']);
+Route::post('/desistir', [JogadorController::class, 'desistir']);
 Route::post('/responder', [RespostaController::class, 'store']);

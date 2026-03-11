@@ -16,15 +16,39 @@ class JogadorController extends Controller
     {
         $jogador = $this->jogadorService->iniciarOuReiniciar($request->validated());
 
+        return response()->json($this->formatarJogador($jogador), 201);
+    }
+
+    public function desistir()
+    {
+        $jogadorId = request()->integer('jogador_id');
+        $jogador = $this->jogadorService->desistir($jogadorId);
+
+        if (! $jogador) {
+            return response()->json([
+                'mensagem' => 'Nao encontramos a tentativa ativa para encerrar.',
+            ], 404);
+        }
+
         return response()->json([
+            'mensagem' => 'Sua tentativa foi encerrada. Voce pode iniciar novamente pela tela inicial, se ainda tiver tentativas disponiveis.',
+            'jogador' => $this->formatarJogador($jogador),
+        ]);
+    }
+
+    protected function formatarJogador($jogador): array
+    {
+        return [
             'id' => $jogador->id,
             'nome' => $jogador->nome,
             'email' => $jogador->email,
             'telefone' => $jogador->telefone,
+            'status' => $jogador->status,
             'pontuacao' => $jogador->pontuacao,
             'tentativas' => $jogador->tentativas,
             'tentativas_restantes' => max(0, 3 - $jogador->tentativas),
             'pode_tentar_novamente' => $jogador->tentativas < 3,
-        ], 201);
+            'tempo_total_segundos' => $jogador->tempo_total_segundos,
+        ];
     }
 }

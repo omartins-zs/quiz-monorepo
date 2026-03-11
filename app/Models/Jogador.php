@@ -13,8 +13,19 @@ class Jogador extends Model
         'nome',
         'email',
         'telefone',
+        'status',
         'pontuacao',
         'tentativas',
+        'tempo_total_segundos',
+        'tentativa_iniciada_em',
+        'tentativa_finalizada_em',
+        'desistiu_em',
+    ];
+
+    protected $casts = [
+        'tentativa_iniciada_em' => 'datetime',
+        'tentativa_finalizada_em' => 'datetime',
+        'desistiu_em' => 'datetime',
     ];
 
     public function respostas(): HasMany

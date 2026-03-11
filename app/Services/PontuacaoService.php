@@ -4,8 +4,14 @@ namespace App\Services;
 
 class PontuacaoService
 {
-    public function calcular(bool $correta): int
+    public function calcular(bool $correta, int $tempoRespostaSegundos): int
     {
-        return $correta ? 10 : 0;
+        if (! $correta) {
+            return 0;
+        }
+
+        $bonusVelocidade = max(0, 30 - min($tempoRespostaSegundos, 30));
+
+        return 100 + $bonusVelocidade;
     }
 }

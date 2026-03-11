@@ -13,6 +13,8 @@ return new class extends Migration {
             $table->foreignId('pergunta_id')->constrained('perguntas')->cascadeOnDelete();
             $table->foreignId('alternativa_id')->constrained('alternativas')->cascadeOnDelete();
             $table->boolean('correta')->default(false);
+            $table->unsignedInteger('tempo_resposta_segundos')->default(0);
+            $table->unsignedInteger('pontos')->default(0);
             $table->timestamps();
             $table->unique(['jogador_id', 'pergunta_id']);
         });

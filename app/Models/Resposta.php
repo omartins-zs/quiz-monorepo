@@ -13,6 +13,8 @@ class Resposta extends Model
         'pergunta_id',
         'alternativa_id',
         'correta',
+        'tempo_resposta_segundos',
+        'pontos',
     ];
 
     protected $casts = [

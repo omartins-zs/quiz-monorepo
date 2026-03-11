@@ -17,6 +17,7 @@ class ResponderPerguntaRequest extends FormRequest
             'jogador_id' => ['required', 'integer', 'exists:jogadores,id'],
             'pergunta_id' => ['required', 'integer', 'exists:perguntas,id'],
             'alternativa_id' => ['required', 'integer', 'exists:alternativas,id'],
+            'tempo_resposta_segundos' => ['required', 'integer', 'min:0', 'max:3600'],
         ];
     }
 
@@ -29,6 +30,8 @@ class ResponderPerguntaRequest extends FormRequest
             'pergunta_id.exists' => 'A pergunta selecionada nao foi encontrada.',
             'alternativa_id.required' => 'Escolha uma alternativa para responder.',
             'alternativa_id.exists' => 'A alternativa selecionada nao foi encontrada.',
+            'tempo_resposta_segundos.required' => 'O tempo de resposta e obrigatorio.',
+            'tempo_resposta_segundos.integer' => 'O tempo de resposta precisa ser numerico.',
         ];
     }
 }

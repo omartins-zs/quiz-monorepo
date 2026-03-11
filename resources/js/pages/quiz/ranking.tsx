@@ -10,11 +10,19 @@ type RankingItem = {
     id: number;
     nome: string;
     pontos: number;
+    tempo_total_segundos: number;
 };
 
 export default function QuizRanking() {
     const [ranking, setRanking] = useState<RankingItem[]>([]);
     const [carregando, setCarregando] = useState(true);
+
+    function formatarTempo(totalSegundos: number) {
+        const minutos = String(Math.floor(totalSegundos / 60)).padStart(2, '0');
+        const segundos = String(totalSegundos % 60).padStart(2, '0');
+
+        return `${minutos}:${segundos}`;
+    }
 
     useEffect(() => {
         api.get('/ranking').then((response) => setRanking(response.data)).finally(() => setCarregando(false));
@@ -57,6 +65,7 @@ export default function QuizRanking() {
                                     </Badge>
                                     <div className="text-2xl font-bold">{jogador.nome}</div>
                                     <div className="text-slate-300">{jogador.pontos} pts</div>
+                                    <div className="text-sm text-slate-400">Tempo total: {formatarTempo(jogador.tempo_total_segundos)}</div>
                                 </CardContent>
                             </Card>
                         ))}
@@ -84,7 +93,12 @@ export default function QuizRanking() {
                                     <CardContent className="flex items-center justify-between p-5">
                                         <div className="flex items-center gap-4">
                                             <span className="text-xl font-bold text-amber-200">{index + 1}</span>
-                                            <span className="text-lg">{jogador.nome}</span>
+                                            <div>
+                                                <span className="text-lg">{jogador.nome}</span>
+                                                <p className="text-sm text-slate-400">
+                                                    Tempo total: {formatarTempo(jogador.tempo_total_segundos)}
+                                                </p>
+                                            </div>
                                         </div>
                                         <strong className="text-amber-100">{jogador.pontos} pts</strong>
                                     </CardContent>

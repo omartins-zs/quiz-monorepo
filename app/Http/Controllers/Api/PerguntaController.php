@@ -10,8 +10,9 @@ class PerguntaController extends Controller
 {
     public function index(Request $request)
     {
+        $jogadorId = $request->integer('jogador_id');
         $perguntas = Pergunta::query()
-            ->when($request->integer('jogador_id'), function ($query, $jogadorId) {
+            ->when($jogadorId, function ($query, $jogadorId) {
                 $query->whereDoesntHave('respostas', fn ($respostas) => $respostas->where('jogador_id', $jogadorId));
             })
             ->inRandomOrder()
