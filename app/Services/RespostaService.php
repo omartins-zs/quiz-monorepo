@@ -7,6 +7,7 @@ use App\Models\Alternativa;
 use App\Models\Jogador;
 use App\Models\Resposta;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 class RespostaService
@@ -53,14 +54,24 @@ class RespostaService
             }
 
             $ranking = $this->rankingService->obter();
-            broadcast(new RankingAtualizado($ranking));
+            $mensagem = $correta
+                ? "Resposta correta! +{$pontos} pontos."
+                : 'Resposta registrada. Voce nao pontuou nesta rodada.';
+
+            try {
+                broadcast(new RankingAtualizado($ranking));
+            } catch (\Throwable $exception) {
+                Log::warning('Falha ao transmitir ranking em tempo real.', [
+                    'message' => $exception->getMessage(),
+                ]);
+
+                $mensagem .= ' O ranking ao vivo esta temporariamente indisponivel.';
+            }
 
             return [
                 'correta' => $correta,
                 'pontos' => $pontos,
-                'mensagem' => $correta
-                    ? "Resposta correta! +{$pontos} pontos."
-                    : 'Resposta registrada. Voce nao pontuou nesta rodada.',
+                'mensagem' => $mensagem,
                 'ranking' => $ranking,
             ];
         });
