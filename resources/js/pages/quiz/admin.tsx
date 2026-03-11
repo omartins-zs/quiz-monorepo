@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { PlusCircle, ShieldCheck } from 'lucide-react';
 import { FormEvent, useMemo, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -172,6 +172,14 @@ export default function QuizAdmin({ perguntas: perguntasIniciais }: Props) {
                                         </Button>
                                         <Button asChild variant="outline" className="border-white/20 bg-transparent text-white hover:bg-white/10">
                                             <Link href="/">Voltar para o quiz</Link>
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={() => router.post('/admin/logout')}
+                                            className="border-white/20 bg-transparent text-white hover:bg-white/10"
+                                        >
+                                            Sair do admin
                                         </Button>
                                     </div>
                                 </form>

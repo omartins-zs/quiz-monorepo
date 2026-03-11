@@ -111,7 +111,7 @@ export default function QuizEntry() {
                                     {loading ? 'Entrando...' : 'Entrar no Quiz'}
                                 </Button>
                                 <Button asChild variant="outline" className="w-full border-white/20 bg-transparent text-white hover:bg-white/10">
-                                    <Link href="/admin/perguntas">Abrir painel admin</Link>
+                                    <Link href="/admin/login">Abrir painel admin</Link>
                                 </Button>
                             </form>
                         </CardContent>
