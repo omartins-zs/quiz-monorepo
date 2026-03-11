@@ -1,7 +1,8 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { PlusCircle, ShieldCheck } from 'lucide-react';
+import { Pencil, PlusCircle, ShieldCheck, Trash2 } from 'lucide-react';
 import { FormEvent, useMemo, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -26,7 +27,7 @@ type Props = {
     perguntas: PerguntaItem[];
 };
 
-const alternativasIniciais = [
+const criarAlternativasIniciais = (): Alternativa[] => [
     { texto: '', correta: true },
     { texto: '', correta: false },
     { texto: '', correta: false },
@@ -36,15 +37,24 @@ const alternativasIniciais = [
 export default function QuizAdmin({ perguntas: perguntasIniciais }: Props) {
     const [perguntas, setPerguntas] = useState<PerguntaItem[]>(perguntasIniciais);
     const [pergunta, setPergunta] = useState('');
-    const [alternativas, setAlternativas] = useState(alternativasIniciais);
+    const [alternativas, setAlternativas] = useState<Alternativa[]>(criarAlternativasIniciais);
     const [alternativaCorreta, setAlternativaCorreta] = useState(0);
+    const [perguntaEmEdicaoId, setPerguntaEmEdicaoId] = useState<number | null>(null);
     const [erro, setErro] = useState('');
     const [sucesso, setSucesso] = useState('');
     const [salvando, setSalvando] = useState(false);
+    const [excluindoId, setExcluindoId] = useState<number | null>(null);
 
     const formularioValido = useMemo(() => {
         return pergunta.trim().length >= 5 && alternativas.every((item) => item.texto.trim().length >= 1);
     }, [alternativas, pergunta]);
+
+    function limparFormulario() {
+        setPergunta('');
+        setAlternativas(criarAlternativasIniciais());
+        setAlternativaCorreta(0);
+        setPerguntaEmEdicaoId(null);
+    }
 
     function atualizarAlternativa(indice: number, texto: string) {
         setAlternativas((estadoAtual) =>
@@ -57,6 +67,16 @@ export default function QuizAdmin({ perguntas: perguntasIniciais }: Props) {
         setAlternativas((estadoAtual) =>
             estadoAtual.map((item, itemIndice) => ({ ...item, correta: itemIndice === indice })),
         );
+    }
+
+    function iniciarEdicao(item: PerguntaItem) {
+        setPergunta(item.pergunta);
+        setAlternativas(item.alternativas.map((alternativa) => ({ ...alternativa })));
+        setAlternativaCorreta(item.alternativas.findIndex((alternativa) => alternativa.correta));
+        setPerguntaEmEdicaoId(item.id);
+        setErro('');
+        setSucesso('');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     async function handleSubmit(event: FormEvent) {
@@ -72,21 +92,63 @@ export default function QuizAdmin({ perguntas: perguntasIniciais }: Props) {
         setSalvando(true);
 
         try {
-            const response = await api.post('/admin/perguntas', {
+            const payload = {
                 pergunta,
                 alternativas: alternativas.map((item) => ({ texto: item.texto })),
                 alternativa_correta: alternativaCorreta,
-            });
+            };
 
-            setPerguntas((estadoAtual) => [response.data.pergunta, ...estadoAtual]);
-            setPergunta('');
-            setAlternativas(alternativasIniciais);
-            setAlternativaCorreta(0);
-            setSucesso(response.data.mensagem ?? 'Pergunta cadastrada com sucesso.');
+            if (perguntaEmEdicaoId) {
+                const response = await api.put(`/admin/perguntas/${perguntaEmEdicaoId}`, payload);
+
+                setPerguntas((estadoAtual) =>
+                    estadoAtual.map((item) => (item.id === perguntaEmEdicaoId ? response.data.pergunta : item)),
+                );
+                setSucesso(response.data.mensagem ?? 'Pergunta atualizada com sucesso.');
+            } else {
+                const response = await api.post('/admin/perguntas', payload);
+
+                setPerguntas((estadoAtual) => [response.data.pergunta, ...estadoAtual]);
+                setSucesso(response.data.mensagem ?? 'Pergunta cadastrada com sucesso.');
+            }
+
+            limparFormulario();
         } catch (error: any) {
-            setErro(getHttpErrorMessage(error, 'Nao foi possivel cadastrar a pergunta agora.'));
+            setErro(
+                getHttpErrorMessage(
+                    error,
+                    perguntaEmEdicaoId ? 'Nao foi possivel atualizar a pergunta agora.' : 'Nao foi possivel cadastrar a pergunta agora.',
+                ),
+            );
         } finally {
             setSalvando(false);
+        }
+    }
+
+    async function excluirPergunta(id: number) {
+        const confirmado = window.confirm('Deseja realmente excluir esta pergunta? Essa acao nao pode ser desfeita.');
+
+        if (!confirmado) {
+            return;
+        }
+
+        setErro('');
+        setSucesso('');
+        setExcluindoId(id);
+
+        try {
+            const response = await api.delete(`/admin/perguntas/${id}`);
+            setPerguntas((estadoAtual) => estadoAtual.filter((item) => item.id !== id));
+
+            if (perguntaEmEdicaoId === id) {
+                limparFormulario();
+            }
+
+            setSucesso(response.data.mensagem ?? 'Pergunta excluida com sucesso.');
+        } catch (error: any) {
+            setErro(getHttpErrorMessage(error, 'Nao foi possivel excluir a pergunta agora.'));
+        } finally {
+            setExcluindoId(null);
         }
     }
 
@@ -102,7 +164,14 @@ export default function QuizAdmin({ perguntas: perguntasIniciais }: Props) {
                                     <ShieldCheck className="size-5" />
                                     <span className="text-xs uppercase tracking-[0.4em]">Painel Admin</span>
                                 </div>
-                                <CardTitle className="text-4xl font-black">Cadastrar perguntas do quiz</CardTitle>
+                                <div className="flex flex-wrap items-center justify-between gap-3">
+                                    <CardTitle className="text-4xl font-black">
+                                        {perguntaEmEdicaoId ? 'Editar pergunta do quiz' : 'Cadastrar perguntas do quiz'}
+                                    </CardTitle>
+                                    <Badge className="bg-emerald-300 text-slate-950">
+                                        {perguntas.length} pergunta(s)
+                                    </Badge>
+                                </div>
                             </CardHeader>
                             <CardContent>
                                 <form onSubmit={handleSubmit} className="space-y-5">
@@ -168,8 +237,20 @@ export default function QuizAdmin({ perguntas: perguntasIniciais }: Props) {
                                             disabled={salvando || !formularioValido}
                                             className="bg-emerald-300 text-slate-950 hover:bg-emerald-200"
                                         >
-                                            {salvando ? 'Salvando...' : 'Salvar pergunta'}
+                                            {salvando
+                                                ? perguntaEmEdicaoId ? 'Atualizando...' : 'Salvando...'
+                                                : perguntaEmEdicaoId ? 'Atualizar pergunta' : 'Salvar pergunta'}
                                         </Button>
+                                        {perguntaEmEdicaoId ? (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                onClick={limparFormulario}
+                                                className="border-white/20 bg-transparent text-white hover:bg-white/10"
+                                            >
+                                                Cancelar edicao
+                                            </Button>
+                                        ) : null}
                                         <Button asChild variant="outline" className="border-white/20 bg-transparent text-white hover:bg-white/10">
                                             <Link href="/">Voltar para o quiz</Link>
                                         </Button>
@@ -189,7 +270,12 @@ export default function QuizAdmin({ perguntas: perguntasIniciais }: Props) {
 
                     <Card className="border-white/10 bg-white/5 text-white backdrop-blur">
                         <CardHeader>
-                            <CardTitle className="text-3xl font-black">Perguntas cadastradas</CardTitle>
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <CardTitle className="text-3xl font-black">Perguntas cadastradas</CardTitle>
+                                <Badge variant="secondary" className="bg-white/10 text-white">
+                                    Total: {perguntas.length}
+                                </Badge>
+                            </div>
                         </CardHeader>
                         <CardContent className="space-y-4">
                             {perguntas.length === 0 ? (
@@ -199,7 +285,30 @@ export default function QuizAdmin({ perguntas: perguntasIniciais }: Props) {
                             ) : (
                                 perguntas.map((item) => (
                                     <div key={item.id} className="rounded-2xl border border-white/10 bg-black/20 p-5">
-                                        <p className="text-lg font-semibold text-white">{item.pergunta}</p>
+                                        <div className="flex flex-wrap items-start justify-between gap-3">
+                                            <p className="text-lg font-semibold text-white">{item.pergunta}</p>
+                                            <div className="flex flex-wrap gap-2">
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    onClick={() => iniciarEdicao(item)}
+                                                    className="border-white/20 bg-transparent text-white hover:bg-white/10"
+                                                >
+                                                    <Pencil className="mr-2 size-4" />
+                                                    Editar
+                                                </Button>
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    onClick={() => excluirPergunta(item.id)}
+                                                    disabled={excluindoId === item.id}
+                                                    className="border-rose-400/30 bg-transparent text-rose-100 hover:bg-rose-500/10"
+                                                >
+                                                    <Trash2 className="mr-2 size-4" />
+                                                    {excluindoId === item.id ? 'Excluindo...' : 'Excluir'}
+                                                </Button>
+                                            </div>
+                                        </div>
                                         <div className="mt-4 grid gap-3">
                                             {item.alternativas.map((alternativa, indice) => (
                                                 <div
@@ -211,7 +320,7 @@ export default function QuizAdmin({ perguntas: perguntasIniciais }: Props) {
                                                     }`}
                                                 >
                                                     {indice + 1}. {alternativa.texto}
-                                                    {alternativa.correta ? '  •  Correta' : ''}
+                                                    {alternativa.correta ? '  -  Correta' : ''}
                                                 </div>
                                             ))}
                                         </div>

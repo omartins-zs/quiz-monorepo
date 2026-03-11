@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('quiz.admin')->group(function () {
     Route::post('/admin/perguntas', [AdminPerguntaController::class, 'store']);
+    Route::put('/admin/perguntas/{pergunta}', [AdminPerguntaController::class, 'update']);
+    Route::delete('/admin/perguntas/{pergunta}', [AdminPerguntaController::class, 'destroy']);
 });
 Route::get('/perguntas', [PerguntaController::class, 'index']);
 Route::get('/ranking', [RankingController::class, 'index']);
