@@ -39,23 +39,7 @@ export default function QuizRanking() {
             setRanking(event.ranking);
         });
 
-        const interval = window.setInterval(() => {
-            carregarRanking().catch(() => {
-                // Mantem o ranking atual quando o fallback de polling falha temporariamente.
-            });
-        }, 5000);
-
-        const onFocus = () => {
-            carregarRanking().catch(() => {
-                // Nao interrompe a tela do ranking quando o backend estiver indisponivel.
-            });
-        };
-
-        window.addEventListener('focus', onFocus);
-
         return () => {
-            window.clearInterval(interval);
-            window.removeEventListener('focus', onFocus);
             echo.leave('quiz-ranking');
             echo.disconnect();
         };
