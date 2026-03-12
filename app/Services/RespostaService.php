@@ -81,8 +81,8 @@ class RespostaService
             $jogador->refresh();
 
             $mensagem = $correta
-                ? "Resposta correta! +{$pontos} ponto nesta pergunta."
-                : 'Resposta registrada. Voce nao pontuou nesta pergunta.';
+                ? 'Resposta correta.'
+                : 'Resposta incorreta.';
 
             $ranking = [];
 

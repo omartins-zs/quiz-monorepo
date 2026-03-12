@@ -72,7 +72,7 @@ export default function QuizRanking() {
                                     </Badge>
                                     <div className="text-2xl font-bold">{jogador.nome}</div>
                                     <div className="text-slate-300">{jogador.acertos}/{jogador.total_perguntas}</div>
-                                    <div className="text-sm text-slate-400">Tempo total: {formatarTempo(jogador.tempo_total_segundos)}</div>
+                                    <div className="text-sm text-slate-400">{formatarTempo(jogador.tempo_total_segundos)}</div>
                                 </CardContent>
                             </Card>
                         ))}
@@ -102,9 +102,7 @@ export default function QuizRanking() {
                                             <span className="text-xl font-bold text-amber-200">{index + 1}</span>
                                             <div>
                                                 <span className="text-lg">{jogador.nome}</span>
-                                                <p className="text-sm text-slate-400">
-                                                    Tempo total: {formatarTempo(jogador.tempo_total_segundos)}
-                                                </p>
+                                                <p className="text-sm text-slate-400">{jogador.acertos}/{jogador.total_perguntas} {formatarTempo(jogador.tempo_total_segundos)}</p>
                                             </div>
                                         </div>
                                         <strong className="text-amber-100">

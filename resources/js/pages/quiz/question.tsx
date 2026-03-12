@@ -151,11 +151,13 @@ export default function QuizQuestion() {
 
         window.localStorage.setItem('quiz-attempt-active', 'false');
         window.localStorage.removeItem('quiz-attempt-started-at');
-        setResumoFinal(`Voce concluiu o quiz com ${acertosFinais}/${totalFinal} em ${formatarTempo(tempoTotal)}. ${mensagemTentativas}`);
+        setResumoFinal(`${acertosFinais}/${totalFinal} ${formatarTempo(tempoTotal)}`);
         setFinalizado(true);
         setAlternativaSelecionada(null);
         setPerguntas([]);
         setIndice(0);
+        setFeedback('');
+        setErro(mensagemTentativas);
     }
 
     async function carregarPerguntas(jogadorId = jogador?.id) {
@@ -300,7 +302,7 @@ export default function QuizQuestion() {
                                 <CardTitle className="text-4xl font-black">Quiz finalizado</CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-4">
-                                <p className="text-slate-300">{resumoFinal || 'Sua tentativa foi concluida.'}</p>
+                                <p className="text-3xl font-black text-white">{resumoFinal || '0/0 00:00'}</p>
                                 <p className="text-sm text-slate-400">
                                     Tentativa {tentativasUsadas} de 3 para o e-mail {jogador?.email ?? 'informado'}.
                                 </p>
@@ -358,7 +360,7 @@ export default function QuizQuestion() {
                         </Card>
                     )}
 
-                    {feedback ? (
+                    {feedback && !finalizado ? (
                         <Alert className="mt-4 border-emerald-400/30 bg-emerald-500/10 text-emerald-100">
                             <AlertDescription>{feedback}</AlertDescription>
                         </Alert>
