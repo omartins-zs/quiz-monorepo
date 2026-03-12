@@ -80,9 +80,7 @@ class RespostaService
 
             $jogador->refresh();
 
-            $mensagem = $correta
-                ? 'Resposta correta.'
-                : 'Resposta incorreta.';
+            $mensagem = 'Resposta computada.';
 
             $ranking = [];
 
