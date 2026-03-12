@@ -49,6 +49,7 @@ class RespostaService
 
             $correta = $alternativa->correta;
             $tempoRespostaSegundos = (int) $dados['tempo_resposta_segundos'];
+            $tempoTentativaSegundos = max(1, (int) $dados['tempo_tentativa_segundos']);
             $pontos = $this->pontuacaoService->calcular($correta, $tempoRespostaSegundos);
 
             Resposta::query()->create([
@@ -66,14 +67,12 @@ class RespostaService
             $quizFinalizado = $respostasRegistradas >= $totalPerguntas;
 
             if ($quizFinalizado) {
-                $inicio = $jogador->tentativa_iniciada_em ?? Carbon::now();
                 $pontuacaoFinal = (int) $jogador->respostas()->sum('pontos');
-                $tempoTotal = max(1, Carbon::now()->diffInSeconds($inicio));
 
                 $jogador->update([
                     'status' => 'finalizado',
                     'pontuacao' => $pontuacaoFinal,
-                    'tempo_total_segundos' => $tempoTotal,
+                    'tempo_total_segundos' => $tempoTentativaSegundos,
                     'tentativa_finalizada_em' => now(),
                 ]);
             }

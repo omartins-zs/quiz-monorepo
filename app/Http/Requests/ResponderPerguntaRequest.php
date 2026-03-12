@@ -18,6 +18,7 @@ class ResponderPerguntaRequest extends FormRequest
             'pergunta_id' => ['required', 'integer', 'exists:perguntas,id'],
             'alternativa_id' => ['required', 'integer', 'exists:alternativas,id'],
             'tempo_resposta_segundos' => ['required', 'integer', 'min:0', 'max:3600'],
+            'tempo_tentativa_segundos' => ['required', 'integer', 'min:0', 'max:7200'],
         ];
     }
 
@@ -32,6 +33,8 @@ class ResponderPerguntaRequest extends FormRequest
             'alternativa_id.exists' => 'A alternativa selecionada nao foi encontrada.',
             'tempo_resposta_segundos.required' => 'O tempo de resposta e obrigatorio.',
             'tempo_resposta_segundos.integer' => 'O tempo de resposta precisa ser numerico.',
+            'tempo_tentativa_segundos.required' => 'O tempo total da tentativa e obrigatorio.',
+            'tempo_tentativa_segundos.integer' => 'O tempo total da tentativa precisa ser numerico.',
         ];
     }
 }

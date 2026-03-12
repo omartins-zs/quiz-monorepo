@@ -219,31 +219,27 @@ export default function QuizQuestion() {
                 pergunta_id: pergunta.id,
                 alternativa_id: alternativaId,
                 tempo_resposta_segundos: Math.max(1, Math.floor((Date.now() - perguntaIniciadaEm.current) / 1000)),
+                tempo_tentativa_segundos: Math.max(1, Math.floor((Date.now() - tentativaIniciadaEm.current) / 1000)),
             });
 
-            setFeedback(response.data.mensagem ?? 'Resposta registrada.');
             if (response.data.jogador) {
                 setJogador(response.data.jogador);
                 setTotalPerguntas(response.data.jogador.total_perguntas ?? totalPerguntas);
                 window.localStorage.setItem('quiz-player', JSON.stringify(response.data.jogador));
             }
 
-            window.setTimeout(() => {
-                if (!response.data.finalizado && indice + 1 < perguntas.length) {
-                    setIndice((value) => value + 1);
-                    setFeedback('');
-                    setAlternativaSelecionada(null);
-                } else {
-                    finalizarQuiz(response.data.jogador ?? jogador);
-                }
-            }, 900);
+            if (!response.data.finalizado && indice + 1 < perguntas.length) {
+                setIndice((value) => value + 1);
+                setAlternativaSelecionada(null);
+            } else {
+                finalizarQuiz(response.data.jogador ?? jogador);
+            }
         } catch (error: any) {
             const mensagem = getHttpErrorMessage(error, 'Nao foi possivel responder agora.');
 
             setErro(mensagem);
 
             if (mensagem.includes('ja respondeu esta pergunta')) {
-                setFeedback('Essa pergunta ja tinha sido respondida. Carregando a proxima...');
                 await carregarPerguntas(jogador.id);
                 return;
             }
@@ -273,6 +269,7 @@ export default function QuizQuestion() {
             window.localStorage.setItem('quiz-player', JSON.stringify(response.data));
             window.localStorage.setItem('quiz-attempt-active', 'true');
             window.localStorage.setItem('quiz-attempt-started-at', String(Date.now()));
+            tentativaIniciadaEm.current = Date.now();
             setJogador(response.data);
             setTotalPerguntas(response.data.total_perguntas ?? totalPerguntas);
             setIndice(0);

@@ -35,7 +35,7 @@ export default function QuizRanking() {
         carregarRanking().finally(() => setCarregando(false));
 
         const echo = createEcho();
-        echo.channel('quiz-ranking').listen('RankingAtualizado', (event: { ranking: RankingItem[] }) => {
+        echo.channel('quiz-ranking').listen('.RankingAtualizado', (event: { ranking: RankingItem[] }) => {
             setRanking(event.ranking);
         });
 
