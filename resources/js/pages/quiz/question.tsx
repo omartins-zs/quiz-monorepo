@@ -1,5 +1,6 @@
 import { Head, router } from '@inertiajs/react';
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { Clock3, House, RefreshCcw, TimerReset } from 'lucide-react';
+import { startTransition, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -35,7 +36,6 @@ type JogadorLocal = {
 export default function QuizQuestion() {
     const [perguntas, setPerguntas] = useState<Pergunta[]>([]);
     const [indice, setIndice] = useState(0);
-    const [feedback, setFeedback] = useState('');
     const [erro, setErro] = useState('');
     const [aviso, setAviso] = useState('');
     const [enviando, setEnviando] = useState(false);
@@ -74,7 +74,6 @@ export default function QuizQuestion() {
             window.localStorage.removeItem('quiz-player');
             window.localStorage.removeItem('quiz-attempt-active');
             router.visit('/');
-            return;
         }
     }, []);
 
@@ -92,21 +91,21 @@ export default function QuizQuestion() {
         }
 
         const inicioSalvo = Number(window.localStorage.getItem('quiz-attempt-started-at'));
-
         tentativaIniciadaEm.current = Number.isFinite(inicioSalvo) && inicioSalvo > 0 ? inicioSalvo : Date.now();
-        setTempoTentativaSegundos(Math.max(0, Math.floor((Date.now() - tentativaIniciadaEm.current) / 1000)));
 
-        const interval = window.setInterval(() => {
+        const atualizarTempo = () => {
             setTempoTentativaSegundos(Math.max(0, Math.floor((Date.now() - tentativaIniciadaEm.current) / 1000)));
-        }, 1000);
+        };
 
+        atualizarTempo();
+
+        const interval = window.setInterval(atualizarTempo, 1000);
         return () => window.clearInterval(interval);
     }, [finalizado]);
 
     function formatarTempo(totalSegundos: number) {
         const minutos = String(Math.floor(totalSegundos / 60)).padStart(2, '0');
         const segundos = String(totalSegundos % 60).padStart(2, '0');
-
         return `${minutos}:${segundos}`;
     }
 
@@ -116,20 +115,21 @@ export default function QuizQuestion() {
         const totalFinal = dadosJogador?.total_perguntas ?? totalPerguntas;
         const tentativasRestantes = dadosJogador?.tentativas_restantes ?? 0;
         const tempoTotal = dadosJogador?.tempo_total_segundos ?? 0;
-        const mensagemTentativas = tentativasRestantes > 0
-            ? `Voce ainda pode jogar mais ${tentativasRestantes} vez(es) com este e-mail.`
-            : 'Voce ja utilizou o limite maximo de 3 tentativas para este e-mail.';
 
         window.localStorage.setItem('quiz-attempt-active', 'false');
         window.localStorage.removeItem('quiz-attempt-started-at');
+
         setResumoFinal(`${acertosFinais}/${totalFinal} ${formatarTempo(tempoTotal)}`);
         setFinalizado(true);
         setAlternativaSelecionada(null);
         setPerguntas([]);
         setIndice(0);
-        setFeedback('');
         setErro('');
-        setAviso(mensagemTentativas);
+        setAviso(
+            tentativasRestantes > 0
+                ? `Voce ainda pode jogar mais ${tentativasRestantes} vez(es) com este e-mail.`
+                : 'Voce ja utilizou o limite maximo de 3 tentativas para este e-mail.',
+        );
     }
 
     async function carregarPerguntas(jogadorId = jogador?.id) {
@@ -143,8 +143,11 @@ export default function QuizQuestion() {
             const response = await api.get('/perguntas', {
                 params: { jogador_id: jogadorId },
             });
-            setPerguntas(response.data);
-            setIndice(0);
+
+            startTransition(() => {
+                setPerguntas(response.data);
+                setIndice(0);
+            });
 
             if (!Array.isArray(response.data) || response.data.length === 0) {
                 finalizarQuiz();
@@ -163,8 +166,6 @@ export default function QuizQuestion() {
 
         try {
             await api.post('/desistir', { jogador_id: jogador.id });
-        } catch {
-            // Mesmo com falha na API, a interface volta para a tela inicial para evitar manter a tentativa aberta no navegador.
         } finally {
             window.localStorage.removeItem('quiz-player');
             window.localStorage.setItem('quiz-attempt-active', 'false');
@@ -199,17 +200,13 @@ export default function QuizQuestion() {
         };
 
         window.addEventListener('popstate', onPopState);
-
         return () => window.removeEventListener('popstate', onPopState);
     }, [finalizado, encerrarTentativa]);
 
     async function responder(alternativaId: number) {
         const pergunta = perguntas[indice];
 
-        if (!pergunta || !jogador?.id) {
-            setErro('Nao encontramos seu cadastro. Entre novamente no quiz.');
-            window.localStorage.removeItem('quiz-player');
-            window.setTimeout(() => router.visit('/'), 1200);
+        if (!pergunta || !jogador?.id || enviando) {
             return;
         }
 
@@ -218,6 +215,7 @@ export default function QuizQuestion() {
             setAviso('');
             setEnviando(true);
             setAlternativaSelecionada(alternativaId);
+
             const response = await api.post('/responder', {
                 jogador_id: jogador.id,
                 pergunta_id: pergunta.id,
@@ -233,14 +231,15 @@ export default function QuizQuestion() {
             }
 
             if (!response.data.finalizado && indice + 1 < perguntas.length) {
-                setIndice((value) => value + 1);
-                setAlternativaSelecionada(null);
+                startTransition(() => {
+                    setIndice((value) => value + 1);
+                    setAlternativaSelecionada(null);
+                });
             } else {
                 finalizarQuiz(response.data.jogador ?? jogador);
             }
         } catch (error: any) {
             const mensagem = getHttpErrorMessage(error, 'Nao foi possivel responder agora.');
-
             setErro(mensagem);
 
             if (mensagem.includes('ja respondeu esta pergunta')) {
@@ -251,14 +250,12 @@ export default function QuizQuestion() {
             if (mensagem.includes('Entre novamente no quiz') || mensagem.includes('nao esta mais ativa')) {
                 window.localStorage.removeItem('quiz-player');
                 window.localStorage.setItem('quiz-attempt-active', 'false');
-                window.setTimeout(() => router.visit('/'), 1200);
+                window.setTimeout(() => router.visit('/'), 700);
             }
         } finally {
             setEnviando(false);
         }
     }
-
-    const pergunta = perguntas[indice];
 
     async function tentarNovamente() {
         const dados = JSON.parse(window.localStorage.getItem('quiz-player-form') || '{}');
@@ -274,10 +271,10 @@ export default function QuizQuestion() {
             window.localStorage.setItem('quiz-attempt-active', 'true');
             window.localStorage.setItem('quiz-attempt-started-at', String(Date.now()));
             tentativaIniciadaEm.current = Date.now();
+
             setJogador(response.data);
             setTotalPerguntas(response.data.total_perguntas ?? totalPerguntas);
             setIndice(0);
-            setFeedback('');
             setErro('');
             setAviso('');
             setResumoFinal('');
@@ -297,83 +294,122 @@ export default function QuizQuestion() {
         router.visit('/');
     }
 
+    const pergunta = perguntas[indice];
     const podeTentarNovamente = jogador?.pode_tentar_novamente ?? false;
     const tentativasUsadas = jogador?.tentativas ?? 0;
+    const progresso = totalPerguntas > 0 ? ((indice + (finalizado ? totalPerguntas : 1)) / totalPerguntas) * 100 : 0;
 
     return (
         <>
             <Head title="Perguntas" />
-            <main className="min-h-screen bg-slate-950 px-4 py-10">
-                <div className="mx-auto max-w-4xl">
+            <main className="min-h-screen bg-[radial-gradient(circle_at_top,#12314d_0%,#07111e_48%,#030712_100%)] px-4 py-6 sm:px-6 lg:px-8">
+                <div className="mx-auto flex min-h-[calc(100vh-3rem)] max-w-6xl flex-col justify-center">
                     {finalizado ? (
-                        <Card className="border-white/10 bg-white/5 text-white backdrop-blur">
-                            <CardHeader>
-                                <CardTitle className="text-4xl font-black">Quiz finalizado</CardTitle>
+                        <Card className="border-white/10 bg-white/8 text-white shadow-2xl shadow-cyan-950/30 backdrop-blur-xl">
+                            <CardHeader className="space-y-3 p-6 text-center sm:p-8">
+                                <CardTitle className="text-[clamp(2rem,5vw,4rem)] font-black">
+                                    Quiz finalizado
+                                </CardTitle>
                             </CardHeader>
-                            <CardContent className="space-y-4">
-                                <p className="text-3xl font-black text-white">{resumoFinal || '0/0 00:00'}</p>
-                                <p className="text-sm text-slate-400">
+                            <CardContent className="space-y-5 p-6 pt-0 text-center sm:p-8 sm:pt-0">
+                                <p className="text-[clamp(2rem,6vw,5rem)] font-black text-white">
+                                    {resumoFinal || '0/0 00:00'}
+                                </p>
+                                <p className="text-[clamp(0.95rem,2vw,1.15rem)] text-slate-300">
                                     Tentativa {tentativasUsadas} de 3 para o e-mail {jogador?.email ?? 'informado'}.
                                 </p>
                                 <div className="grid gap-3 sm:grid-cols-2">
                                     <Button
                                         onClick={tentarNovamente}
                                         disabled={!podeTentarNovamente}
-                                        className="bg-emerald-300 text-slate-950 hover:bg-emerald-200 disabled:bg-slate-700 disabled:text-slate-300"
+                                        className="h-13 bg-emerald-300 text-base font-bold text-slate-950 hover:bg-emerald-200 disabled:bg-slate-700 disabled:text-slate-300"
                                     >
+                                        <RefreshCcw className="mr-2 size-4" />
                                         {podeTentarNovamente ? 'Tentar novamente' : 'Limite de tentativas atingido'}
                                     </Button>
                                     <Button
                                         onClick={irParaInicio}
-                                        className="bg-white text-slate-950 hover:bg-slate-100"
+                                        className="h-13 bg-white text-base font-bold text-slate-950 hover:bg-slate-100"
                                     >
+                                        <House className="mr-2 size-4" />
                                         Ir para o inicio
                                     </Button>
                                 </div>
                             </CardContent>
                         </Card>
                     ) : pergunta ? (
-                        <Card className="border-white/10 bg-white/5 text-white backdrop-blur">
-                            <CardHeader>
-                                <CardTitle className="text-4xl font-black">{pergunta.pergunta}</CardTitle>
-                                <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-slate-400">
-                                    <p>Pergunta {indice + 1} de {perguntas.length}</p>
-                                    <p>Tentativa {tentativasUsadas} de 3</p>
-                                    <p className="rounded-full bg-white/10 px-3 py-1 text-white">
-                                        Tempo total: {formatarTempo(tempoTentativaSegundos)}
-                                    </p>
-                                </div>
-                            </CardHeader>
-                            <CardContent className="grid gap-4">
-                                {pergunta.alternativas.map((alternativa) => (
-                                    <Button
-                                        key={alternativa.id}
-                                        disabled={enviando}
-                                        onClick={() => responder(alternativa.id)}
-                                        className={`h-auto justify-start rounded-2xl px-5 py-4 text-left ${
-                                            alternativaSelecionada === alternativa.id
-                                                ? 'bg-emerald-300 text-slate-950'
-                                                : 'bg-white text-slate-950 hover:bg-slate-100'
-                                        }`}
-                                    >
-                                        {alternativa.texto}
-                                    </Button>
-                                ))}
-                            </CardContent>
-                        </Card>
+                        <div className="space-y-4 sm:space-y-5">
+                            <div className="grid gap-3 sm:grid-cols-3">
+                                <Card className="border-white/10 bg-white/6 text-white backdrop-blur">
+                                    <CardContent className="space-y-1 p-4 sm:p-5">
+                                        <div className="text-xs uppercase tracking-[0.3em] text-slate-400">Pergunta</div>
+                                        <div className="text-2xl font-black text-white">
+                                            {indice + 1}
+                                            <span className="mx-1 text-slate-500">/</span>
+                                            {totalPerguntas || perguntas.length}
+                                        </div>
+                                    </CardContent>
+                                </Card>
+                                <Card className="border-white/10 bg-white/6 text-white backdrop-blur">
+                                    <CardContent className="space-y-1 p-4 sm:p-5">
+                                        <div className="text-xs uppercase tracking-[0.3em] text-slate-400">Tentativa</div>
+                                        <div className="text-2xl font-black text-white">{tentativasUsadas}/3</div>
+                                    </CardContent>
+                                </Card>
+                                <Card className="border-white/10 bg-white/6 text-white backdrop-blur">
+                                    <CardContent className="space-y-1 p-4 sm:p-5">
+                                        <div className="flex items-center gap-2 text-xs uppercase tracking-[0.3em] text-slate-400">
+                                            <Clock3 className="size-3.5" />
+                                            <span>Tempo</span>
+                                        </div>
+                                        <div className="text-2xl font-black text-cyan-100">
+                                            {formatarTempo(tempoTentativaSegundos)}
+                                        </div>
+                                    </CardContent>
+                                </Card>
+                            </div>
+
+                            <div className="h-2 overflow-hidden rounded-full bg-white/10">
+                                <div
+                                    className="h-full rounded-full bg-[linear-gradient(90deg,#22d3ee,#34d399)] transition-all duration-300"
+                                    style={{ width: `${Math.min(100, progresso)}%` }}
+                                />
+                            </div>
+
+                            <Card className="border-white/10 bg-white/8 text-white shadow-2xl shadow-cyan-950/25 backdrop-blur-xl">
+                                <CardHeader className="space-y-4 p-5 sm:p-6 lg:p-8">
+                                    <CardTitle className="text-[clamp(1.7rem,4vw,3.6rem)] font-black leading-tight">
+                                        {pergunta.pergunta}
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent className="grid gap-3 p-5 pt-0 sm:gap-4 sm:p-6 sm:pt-0 lg:grid-cols-2 lg:p-8 lg:pt-0">
+                                    {pergunta.alternativas.map((alternativa, alternativaIndex) => (
+                                        <Button
+                                            key={alternativa.id}
+                                            disabled={enviando}
+                                            onClick={() => responder(alternativa.id)}
+                                            className={`h-auto min-h-24 justify-start rounded-3xl border px-5 py-5 text-left text-[clamp(1rem,2vw,1.45rem)] font-semibold transition-all duration-150 ${
+                                                alternativaSelecionada === alternativa.id
+                                                    ? 'border-cyan-200 bg-cyan-300 text-slate-950 shadow-lg shadow-cyan-500/20'
+                                                    : 'border-white/10 bg-slate-50 text-slate-950 hover:-translate-y-0.5 hover:bg-white'
+                                            }`}
+                                        >
+                                            <span className="mr-4 flex size-10 shrink-0 items-center justify-center rounded-full bg-slate-950/10 text-base font-black text-slate-700">
+                                                {String.fromCharCode(65 + alternativaIndex)}
+                                            </span>
+                                            <span>{alternativa.texto}</span>
+                                        </Button>
+                                    ))}
+                                </CardContent>
+                            </Card>
+                        </div>
                     ) : (
-                        <Card className="border-white/10 bg-white/5 text-white backdrop-blur">
-                            <CardContent className="p-8">
+                        <Card className="border-white/10 bg-white/8 text-white backdrop-blur-xl">
+                            <CardContent className="p-8 text-center text-[clamp(1rem,2vw,1.3rem)]">
                                 {erro || 'Carregando perguntas...'}
                             </CardContent>
                         </Card>
                     )}
-
-                    {feedback && !finalizado ? (
-                        <Alert className="mt-4 border-emerald-400/30 bg-emerald-500/10 text-emerald-100">
-                            <AlertDescription>{feedback}</AlertDescription>
-                        </Alert>
-                    ) : null}
 
                     {aviso ? (
                         <Alert className="mt-4 border-amber-400/30 bg-amber-500/10 text-amber-100">
@@ -381,10 +417,17 @@ export default function QuizQuestion() {
                         </Alert>
                     ) : null}
 
-                    {erro ? (
+                    {erro && !finalizado ? (
                         <Alert className="mt-4 border-rose-400/30 bg-rose-500/10 text-rose-100">
                             <AlertDescription>{erro}</AlertDescription>
                         </Alert>
+                    ) : null}
+
+                    {!finalizado ? (
+                        <div className="mt-4 flex items-center justify-center gap-2 text-center text-sm text-slate-400">
+                            <TimerReset className="size-4" />
+                            <span>Toque uma alternativa para avancar imediatamente.</span>
+                        </div>
                     ) : null}
                 </div>
             </main>
