@@ -3,11 +3,14 @@
 namespace App\Services;
 
 use App\Models\Jogador;
+use App\Models\Pergunta;
 
 class RankingService
 {
     public function obter(): array
     {
+        $totalPerguntas = Pergunta::query()->count();
+
         return Jogador::query()
             ->where('status', 'finalizado')
             ->orderByDesc('pontuacao')
@@ -18,6 +21,8 @@ class RankingService
                 'id' => $jogador->id,
                 'nome' => $jogador->nome,
                 'pontos' => $jogador->pontuacao,
+                'acertos' => $jogador->pontuacao,
+                'total_perguntas' => $totalPerguntas,
                 'tempo_total_segundos' => $jogador->tempo_total_segundos,
             ])
             ->all();

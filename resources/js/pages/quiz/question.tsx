@@ -23,6 +23,8 @@ type JogadorLocal = {
     email: string;
     telefone: string;
     pontuacao: number;
+    acertos?: number;
+    total_perguntas?: number;
     tentativas: number;
     tentativas_restantes: number;
     pode_tentar_novamente: boolean;
@@ -40,8 +42,10 @@ export default function QuizQuestion() {
     const [resumoFinal, setResumoFinal] = useState('');
     const [jogador, setJogador] = useState<JogadorLocal | null>(null);
     const [alternativaSelecionada, setAlternativaSelecionada] = useState<number | null>(null);
-    const [tempoPerguntaSegundos, setTempoPerguntaSegundos] = useState(0);
+    const [tempoTentativaSegundos, setTempoTentativaSegundos] = useState(0);
+    const [totalPerguntas, setTotalPerguntas] = useState(0);
     const perguntaIniciadaEm = useRef<number>(Date.now());
+    const tentativaIniciadaEm = useRef<number>(Date.now());
     const encerrandoTentativa = useRef(false);
 
     useEffect(() => {
@@ -63,6 +67,7 @@ export default function QuizQuestion() {
             }
 
             setJogador(jogadorAtual);
+            setTotalPerguntas(jogadorAtual.total_perguntas ?? 0);
             carregarPerguntas(jogadorAtual.id);
         } catch {
             window.localStorage.removeItem('quiz-player');
@@ -78,14 +83,24 @@ export default function QuizQuestion() {
         }
 
         perguntaIniciadaEm.current = Date.now();
-        setTempoPerguntaSegundos(0);
+    }, [indice, perguntas, finalizado]);
+
+    useEffect(() => {
+        if (finalizado) {
+            return;
+        }
+
+        const inicioSalvo = Number(window.localStorage.getItem('quiz-attempt-started-at'));
+
+        tentativaIniciadaEm.current = Number.isFinite(inicioSalvo) && inicioSalvo > 0 ? inicioSalvo : Date.now();
+        setTempoTentativaSegundos(Math.max(0, Math.floor((Date.now() - tentativaIniciadaEm.current) / 1000)));
 
         const interval = window.setInterval(() => {
-            setTempoPerguntaSegundos(Math.floor((Date.now() - perguntaIniciadaEm.current) / 1000));
+            setTempoTentativaSegundos(Math.max(0, Math.floor((Date.now() - tentativaIniciadaEm.current) / 1000)));
         }, 1000);
 
         return () => window.clearInterval(interval);
-    }, [indice, perguntas, finalizado]);
+    }, [finalizado]);
 
     useEffect(() => {
         if (finalizado) {
@@ -126,7 +141,8 @@ export default function QuizQuestion() {
 
     function finalizarQuiz(jogadorAtual?: JogadorLocal | null) {
         const dadosJogador = jogadorAtual ?? jogador;
-        const pontosFinais = dadosJogador?.pontuacao ?? 0;
+        const acertosFinais = dadosJogador?.acertos ?? dadosJogador?.pontuacao ?? 0;
+        const totalFinal = dadosJogador?.total_perguntas ?? totalPerguntas;
         const tentativasRestantes = dadosJogador?.tentativas_restantes ?? 0;
         const tempoTotal = dadosJogador?.tempo_total_segundos ?? 0;
         const mensagemTentativas = tentativasRestantes > 0
@@ -134,7 +150,8 @@ export default function QuizQuestion() {
             : 'Voce ja utilizou o limite maximo de 3 tentativas para este e-mail.';
 
         window.localStorage.setItem('quiz-attempt-active', 'false');
-        setResumoFinal(`Voce concluiu o quiz com ${pontosFinais} pontos em ${formatarTempo(tempoTotal)}. ${mensagemTentativas}`);
+        window.localStorage.removeItem('quiz-attempt-started-at');
+        setResumoFinal(`Voce concluiu o quiz com ${acertosFinais}/${totalFinal} em ${formatarTempo(tempoTotal)}. ${mensagemTentativas}`);
         setFinalizado(true);
         setAlternativaSelecionada(null);
         setPerguntas([]);
@@ -176,6 +193,7 @@ export default function QuizQuestion() {
         } finally {
             window.localStorage.removeItem('quiz-player');
             window.localStorage.setItem('quiz-attempt-active', 'false');
+            window.localStorage.removeItem('quiz-attempt-started-at');
             encerrandoTentativa.current = false;
         }
     }
@@ -204,6 +222,7 @@ export default function QuizQuestion() {
             setFeedback(response.data.mensagem ?? 'Resposta registrada.');
             if (response.data.jogador) {
                 setJogador(response.data.jogador);
+                setTotalPerguntas(response.data.jogador.total_perguntas ?? totalPerguntas);
                 window.localStorage.setItem('quiz-player', JSON.stringify(response.data.jogador));
             }
 
@@ -251,7 +270,9 @@ export default function QuizQuestion() {
             const response = await api.post('/jogadores', dados);
             window.localStorage.setItem('quiz-player', JSON.stringify(response.data));
             window.localStorage.setItem('quiz-attempt-active', 'true');
+            window.localStorage.setItem('quiz-attempt-started-at', String(Date.now()));
             setJogador(response.data);
+            setTotalPerguntas(response.data.total_perguntas ?? totalPerguntas);
             setIndice(0);
             setFeedback('');
             setErro('');
@@ -265,7 +286,7 @@ export default function QuizQuestion() {
         }
     }
 
-    const podeTentarNovamente = jogador?.pode_tentar_novamente ?? false;
+        const podeTentarNovamente = jogador?.pode_tentar_novamente ?? false;
     const tentativasUsadas = jogador?.tentativas ?? 0;
 
     return (
@@ -308,7 +329,7 @@ export default function QuizQuestion() {
                                     <p>Pergunta {indice + 1} de {perguntas.length}</p>
                                     <p>Tentativa {tentativasUsadas} de 3</p>
                                     <p className="rounded-full bg-white/10 px-3 py-1 text-white">
-                                        Tempo: {formatarTempo(tempoPerguntaSegundos)}
+                                        Tempo total: {formatarTempo(tempoTentativaSegundos)}
                                     </p>
                                 </div>
                             </CardHeader>

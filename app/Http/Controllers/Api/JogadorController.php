@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CriarJogadorRequest;
+use App\Models\Pergunta;
 use App\Services\JogadorService;
 
 class JogadorController extends Controller
@@ -38,6 +39,8 @@ class JogadorController extends Controller
 
     protected function formatarJogador($jogador): array
     {
+        $totalPerguntas = Pergunta::query()->count();
+
         return [
             'id' => $jogador->id,
             'nome' => $jogador->nome,
@@ -45,6 +48,8 @@ class JogadorController extends Controller
             'telefone' => $jogador->telefone,
             'status' => $jogador->status,
             'pontuacao' => $jogador->pontuacao,
+            'acertos' => $jogador->pontuacao,
+            'total_perguntas' => $totalPerguntas,
             'tentativas' => $jogador->tentativas,
             'tentativas_restantes' => max(0, 3 - $jogador->tentativas),
             'pode_tentar_novamente' => $jogador->tentativas < 3,

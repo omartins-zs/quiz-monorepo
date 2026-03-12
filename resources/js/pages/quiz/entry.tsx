@@ -62,6 +62,7 @@ export default function QuizEntry() {
             window.localStorage.setItem('quiz-player', JSON.stringify(response.data));
             window.localStorage.setItem('quiz-player-form', JSON.stringify({ nome, email, telefone }));
             window.localStorage.setItem('quiz-attempt-active', 'true');
+            window.localStorage.setItem('quiz-attempt-started-at', String(Date.now()));
             router.visit('/perguntas');
         } catch (error: any) {
             setErro(getHttpErrorMessage(error, 'Nao foi possivel entrar no quiz agora.'));

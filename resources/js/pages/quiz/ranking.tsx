@@ -10,6 +10,8 @@ type RankingItem = {
     id: number;
     nome: string;
     pontos: number;
+    acertos: number;
+    total_perguntas: number;
     tempo_total_segundos: number;
 };
 
@@ -51,7 +53,7 @@ export default function QuizRanking() {
                                 <Trophy className="size-6" />
                                 <span className="text-xs uppercase tracking-[0.4em]">Ranking ao vivo</span>
                             </div>
-                            <CardTitle className="text-5xl font-black">Pontuacao em tempo real</CardTitle>
+                            <CardTitle className="text-5xl font-black">Acertos e tempo total</CardTitle>
                         </CardHeader>
                     </Card>
 
@@ -64,7 +66,7 @@ export default function QuizRanking() {
                                         Top {index + 1}
                                     </Badge>
                                     <div className="text-2xl font-bold">{jogador.nome}</div>
-                                    <div className="text-slate-300">{jogador.pontos} pts</div>
+                                    <div className="text-slate-300">{jogador.acertos}/{jogador.total_perguntas}</div>
                                     <div className="text-sm text-slate-400">Tempo total: {formatarTempo(jogador.tempo_total_segundos)}</div>
                                 </CardContent>
                             </Card>
@@ -100,7 +102,9 @@ export default function QuizRanking() {
                                                 </p>
                                             </div>
                                         </div>
-                                        <strong className="text-amber-100">{jogador.pontos} pts</strong>
+                                        <strong className="text-amber-100">
+                                            {jogador.acertos}/{jogador.total_perguntas} {formatarTempo(jogador.tempo_total_segundos)}
+                                        </strong>
                                     </CardContent>
                                 </Card>
                             ))}
