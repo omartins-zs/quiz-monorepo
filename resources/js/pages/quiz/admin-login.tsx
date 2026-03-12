@@ -46,7 +46,7 @@ export default function AdminLogin({ errors }: Props) {
                                         type="email"
                                         value={form.data.email}
                                         onChange={(event) => form.setData('email', event.target.value)}
-                                        placeholder="gabrielmatheus209@gmail.com"
+                                        placeholder="email@gmail.com"
                                     />
                                 </div>
 
