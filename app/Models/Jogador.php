@@ -15,8 +15,10 @@ class Jogador extends Model
         'telefone',
         'status',
         'pontuacao',
+        'melhor_pontuacao',
         'tentativas',
         'tempo_total_segundos',
+        'melhor_tempo_total_segundos',
         'tentativa_iniciada_em',
         'tentativa_finalizada_em',
         'desistiu_em',
@@ -31,5 +33,10 @@ class Jogador extends Model
     public function respostas(): HasMany
     {
         return $this->hasMany(Resposta::class, 'jogador_id');
+    }
+
+    public function tentativasQuiz(): HasMany
+    {
+        return $this->hasMany(TentativaQuiz::class, 'jogador_id');
     }
 }

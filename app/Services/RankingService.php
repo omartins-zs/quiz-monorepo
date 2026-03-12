@@ -12,18 +12,18 @@ class RankingService
         $totalPerguntas = Pergunta::query()->count();
 
         return Jogador::query()
-            ->where('status', 'finalizado')
-            ->orderByDesc('pontuacao')
-            ->orderBy('tempo_total_segundos')
-            ->orderBy('tentativa_finalizada_em')
-            ->get(['id', 'nome', 'pontuacao', 'tempo_total_segundos'])
+            ->whereNotNull('melhor_tempo_total_segundos')
+            ->orderByDesc('melhor_pontuacao')
+            ->orderBy('melhor_tempo_total_segundos')
+            ->orderBy('updated_at')
+            ->get(['id', 'nome', 'melhor_pontuacao', 'melhor_tempo_total_segundos'])
             ->map(fn (Jogador $jogador) => [
                 'id' => $jogador->id,
                 'nome' => $jogador->nome,
-                'pontos' => $jogador->pontuacao,
-                'acertos' => $jogador->pontuacao,
+                'pontos' => $jogador->melhor_pontuacao,
+                'acertos' => $jogador->melhor_pontuacao,
                 'total_perguntas' => $totalPerguntas,
-                'tempo_total_segundos' => $jogador->tempo_total_segundos,
+                'tempo_total_segundos' => $jogador->melhor_tempo_total_segundos ?? 0,
             ])
             ->all();
     }

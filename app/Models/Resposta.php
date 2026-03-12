@@ -10,6 +10,7 @@ class Resposta extends Model
 
     protected $fillable = [
         'jogador_id',
+        'tentativa_quiz_id',
         'pergunta_id',
         'alternativa_id',
         'correta',

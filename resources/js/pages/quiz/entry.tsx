@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { RadioTower, Trophy } from 'lucide-react';
 import { FormEvent, useEffect, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -110,9 +110,6 @@ export default function QuizEntry() {
                                     className="w-full bg-emerald-300 text-slate-950 hover:bg-emerald-200"
                                 >
                                     {loading ? 'Entrando...' : 'Entrar no Quiz'}
-                                </Button>
-                                <Button asChild variant="outline" className="w-full border-white/20 bg-transparent text-white hover:bg-white/10">
-                                    <Link href="/admin/login">Abrir painel admin</Link>
                                 </Button>
                             </form>
                         </CardContent>

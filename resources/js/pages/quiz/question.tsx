@@ -285,7 +285,14 @@ export default function QuizQuestion() {
         }
     }
 
-        const podeTentarNovamente = jogador?.pode_tentar_novamente ?? false;
+    function irParaInicio() {
+        window.localStorage.removeItem('quiz-player');
+        window.localStorage.setItem('quiz-attempt-active', 'false');
+        window.localStorage.removeItem('quiz-attempt-started-at');
+        router.visit('/');
+    }
+
+    const podeTentarNovamente = jogador?.pode_tentar_novamente ?? false;
     const tentativasUsadas = jogador?.tentativas ?? 0;
 
     return (
@@ -312,10 +319,10 @@ export default function QuizQuestion() {
                                         {podeTentarNovamente ? 'Tentar novamente' : 'Limite de tentativas atingido'}
                                     </Button>
                                     <Button
-                                        onClick={() => router.visit('/ranking')}
+                                        onClick={irParaInicio}
                                         className="bg-white text-slate-950 hover:bg-slate-100"
                                     >
-                                        Ver ranking
+                                        Ir para o inicio
                                     </Button>
                                 </div>
                             </CardContent>

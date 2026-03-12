@@ -1,7 +1,8 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { Medal, Trophy } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { api } from '@/lib/api';
 import { createEcho } from '@/lib/echo';
@@ -59,6 +60,11 @@ export default function QuizRanking() {
                                 <span className="text-xs uppercase tracking-[0.4em]">Ranking ao vivo</span>
                             </div>
                             <CardTitle className="text-5xl font-black">Acertos e tempo total</CardTitle>
+                            <div className="pt-3">
+                                <Button asChild variant="outline" className="border-white/20 bg-transparent text-white hover:bg-white/10">
+                                    <Link href="/admin/login">Abrir painel admin</Link>
+                                </Button>
+                            </div>
                         </CardHeader>
                     </Card>
 

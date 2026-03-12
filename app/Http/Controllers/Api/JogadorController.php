@@ -54,6 +54,8 @@ class JogadorController extends Controller
             'tentativas_restantes' => max(0, 3 - $jogador->tentativas),
             'pode_tentar_novamente' => $jogador->tentativas < 3,
             'tempo_total_segundos' => $jogador->tempo_total_segundos,
+            'melhor_pontuacao' => $jogador->melhor_pontuacao,
+            'melhor_tempo_total_segundos' => $jogador->melhor_tempo_total_segundos,
         ];
     }
 }

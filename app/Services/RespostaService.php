@@ -15,6 +15,7 @@ use Illuminate\Validation\ValidationException;
 class RespostaService
 {
     public function __construct(
+        protected JogadorService $jogadorService,
         protected PontuacaoService $pontuacaoService,
         protected RankingService $rankingService,
     ) {
@@ -37,7 +38,15 @@ class RespostaService
                 ]);
             }
 
-            if (Resposta::query()->where('jogador_id', $jogador->id)->where('pergunta_id', $dados['pergunta_id'])->exists()) {
+            $tentativa = $this->jogadorService->obterTentativaAtiva($jogador);
+
+            if (! $tentativa) {
+                throw ValidationException::withMessages([
+                    'jogador_id' => 'Nao encontramos a tentativa ativa deste jogador. Inicie novamente pela tela inicial.',
+                ]);
+            }
+
+            if (Resposta::query()->where('tentativa_quiz_id', $tentativa->id)->where('pergunta_id', $dados['pergunta_id'])->exists()) {
                 throw ValidationException::withMessages([
                     'pergunta_id' => 'Voce ja respondeu esta pergunta.',
                 ]);
@@ -54,6 +63,7 @@ class RespostaService
 
             Resposta::query()->create([
                 'jogador_id' => $jogador->id,
+                'tentativa_quiz_id' => $tentativa->id,
                 'pergunta_id' => $dados['pergunta_id'],
                 'alternativa_id' => $alternativa->id,
                 'correta' => $correta,
@@ -61,19 +71,33 @@ class RespostaService
                 'pontos' => $pontos,
             ]);
 
-            $respostasRegistradas = $jogador->respostas()->count();
+            $respostasRegistradas = $tentativa->respostas()->count();
             $totalPerguntas = Pergunta::query()->count();
 
             $quizFinalizado = $respostasRegistradas >= $totalPerguntas;
 
             if ($quizFinalizado) {
-                $pontuacaoFinal = (int) $jogador->respostas()->sum('pontos');
+                $pontuacaoFinal = (int) $tentativa->respostas()->sum('pontos');
+
+                $tentativa->update([
+                    'status' => 'finalizado',
+                    'pontuacao' => $pontuacaoFinal,
+                    'tempo_total_segundos' => $tempoTentativaSegundos,
+                    'finalizada_em' => now(),
+                ]);
+
+                $melhorPontuacao = (int) $jogador->melhor_pontuacao;
+                $melhorTempo = $jogador->melhor_tempo_total_segundos;
+                $ehMelhorResultado = $pontuacaoFinal > $melhorPontuacao
+                    || ($pontuacaoFinal === $melhorPontuacao && ($melhorTempo === null || $tempoTentativaSegundos < $melhorTempo));
 
                 $jogador->update([
                     'status' => 'finalizado',
                     'pontuacao' => $pontuacaoFinal,
                     'tempo_total_segundos' => $tempoTentativaSegundos,
                     'tentativa_finalizada_em' => now(),
+                    'melhor_pontuacao' => $ehMelhorResultado ? $pontuacaoFinal : $melhorPontuacao,
+                    'melhor_tempo_total_segundos' => $ehMelhorResultado ? $tempoTentativaSegundos : $melhorTempo,
                 ]);
             }
 
