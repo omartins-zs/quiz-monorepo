@@ -65,7 +65,7 @@ class JogadorService
             $jogador->update([
                 'status' => 'desistiu',
                 'pontuacao' => 0,
-                'tempo_total_segundos' => max(0, Carbon::now()->diffInSeconds($inicio)),
+                'tempo_total_segundos' => max(1, Carbon::now()->diffInSeconds($inicio)),
                 'desistiu_em' => now(),
                 'tentativa_finalizada_em' => now(),
             ]);

@@ -68,7 +68,7 @@ class RespostaService
             if ($quizFinalizado) {
                 $inicio = $jogador->tentativa_iniciada_em ?? Carbon::now();
                 $pontuacaoFinal = (int) $jogador->respostas()->sum('pontos');
-                $tempoTotal = max(0, Carbon::now()->diffInSeconds($inicio));
+                $tempoTotal = max(1, Carbon::now()->diffInSeconds($inicio));
 
                 $jogador->update([
                     'status' => 'finalizado',

@@ -19,6 +19,11 @@ export default function QuizRanking() {
     const [ranking, setRanking] = useState<RankingItem[]>([]);
     const [carregando, setCarregando] = useState(true);
 
+    async function carregarRanking() {
+        const response = await api.get('/ranking');
+        setRanking(response.data);
+    }
+
     function formatarTempo(totalSegundos: number) {
         const minutos = String(Math.floor(totalSegundos / 60)).padStart(2, '0');
         const segundos = String(totalSegundos % 60).padStart(2, '0');
@@ -27,14 +32,30 @@ export default function QuizRanking() {
     }
 
     useEffect(() => {
-        api.get('/ranking').then((response) => setRanking(response.data)).finally(() => setCarregando(false));
+        carregarRanking().finally(() => setCarregando(false));
 
         const echo = createEcho();
         echo.channel('quiz-ranking').listen('RankingAtualizado', (event: { ranking: RankingItem[] }) => {
             setRanking(event.ranking);
         });
 
+        const interval = window.setInterval(() => {
+            carregarRanking().catch(() => {
+                // Mantem o ranking atual quando o fallback de polling falha temporariamente.
+            });
+        }, 5000);
+
+        const onFocus = () => {
+            carregarRanking().catch(() => {
+                // Nao interrompe a tela do ranking quando o backend estiver indisponivel.
+            });
+        };
+
+        window.addEventListener('focus', onFocus);
+
         return () => {
+            window.clearInterval(interval);
+            window.removeEventListener('focus', onFocus);
             echo.leave('quiz-ranking');
             echo.disconnect();
         };
