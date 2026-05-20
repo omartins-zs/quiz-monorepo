@@ -16,7 +16,12 @@ class AdminAuthController extends Controller
             return redirect()->route('quiz.admin.questions');
         }
 
-        return Inertia::render('quiz/admin-login');
+        return Inertia::render('quiz/admin-login', [
+            'credenciaisTeste' => [
+                'email' => (string) config('quiz-admin.email'),
+                'password' => (string) config('quiz-admin.password'),
+            ],
+        ]);
     }
 
     public function store(Request $request)

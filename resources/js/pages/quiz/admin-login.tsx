@@ -11,9 +11,13 @@ type Props = {
         email?: string;
         password?: string;
     };
+    credenciaisTeste: {
+        email: string;
+        password: string;
+    };
 };
 
-export default function AdminLogin({ errors }: Props) {
+export default function AdminLogin({ errors, credenciaisTeste }: Props) {
     const form = useForm({
         email: '',
         password: '',
@@ -65,6 +69,11 @@ export default function AdminLogin({ errors }: Props) {
                                     </div>
                                 </div>
 
+
+                                <p className="mt-5 rounded-xl border border-white/10 bg-black/20 p-3 text-xs text-slate-300">
+                                    Usuario inicial: <strong>{credenciaisTeste.email}</strong> | Senha: <strong>{credenciaisTeste.password}</strong>
+                                </p>
+
                                 {errors?.email || errors?.password ? (
                                     <Alert className="border-rose-400/40 bg-rose-500/10 text-rose-100">
                                         <AlertDescription>{errors.email ?? errors.password}</AlertDescription>
@@ -80,6 +89,7 @@ export default function AdminLogin({ errors }: Props) {
                                     </Button>
                                 </div>
                             </form>
+
                         </CardContent>
                     </Card>
                 </div>
